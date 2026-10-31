@@ -21,7 +21,7 @@ export const CoursesStackNavigator = React.memo(function CoursesStackNavigator()
       <Stack.Screen
         name="CoursesList"
         options={{ headerShown: false }}
-        getComponent={() => require("../screens/courses/HomeScreen").default}
+        getComponent={() => require("../modules/home").HomeScreen}
       />
       <Stack.Screen
         name="SubjectScreen"
