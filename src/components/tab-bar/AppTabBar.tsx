@@ -1,14 +1,19 @@
-import React, { memo, useCallback } from "react";
-import { StyleSheet, View } from "react-native";
-import { BottomTabBarProps } from "@react-navigation/bottom-tabs";
-import { moderateScale } from "react-native-size-matters";
-import { useTheme } from "@/src/context/ThemeContext";
+import React, { memo, useCallback, useContext } from "react";
+import { LayoutChangeEvent, StyleSheet, View } from "react-native";
+import {
+  BottomTabBarHeightCallbackContext,
+  BottomTabBarProps,
+} from "@react-navigation/bottom-tabs";
 import { radius, softShadow, space, useBrandPalette } from "@/src/theme";
-import TabBarCenterButton, { CENTER_BUTTON_RISE } from "./TabBarCenterButton";
+import {
+  CENTER_BUTTON_RISE,
+  TAB_BAR_BOTTOM_GAP,
+  TAB_BAR_HEIGHT,
+} from "./metrics";
+import TabBarCenterButton from "./TabBarCenterButton";
 import TabBarItem from "./TabBarItem";
 import type { TabRoute } from "./types";
 
-const BAR_HEIGHT = moderateScale(72);
 const MAX_BAR_WIDTH = 640;
 
 type AppTabBarProps = BottomTabBarProps & {
@@ -29,6 +34,11 @@ const getLabel = (
  * Floating rounded tab bar with a raised center action. Icons, badges, labels
  * and tab-press listeners still come from each screen's options, so the
  * navigator keeps owning behavior and this component only owns the look.
+ *
+ * The bar floats over the scene (scenes get matching bottom padding from the
+ * navigator). Its row is as tall as the raised button, so the whole button is
+ * inside its parent's bounds and stays tappable on Android; the white surface
+ * is a separate layer that starts below the rise.
  */
 const AppTabBar = ({
   state,
@@ -38,10 +48,16 @@ const AppTabBar = ({
   centerRouteName,
 }: AppTabBarProps) => {
   const palette = useBrandPalette();
-  const { theme } = useTheme();
-  const background = theme.colors.background;
-
+  const reportHeight = useContext(BottomTabBarHeightCallbackContext);
   const focusedKey = state.routes[state.index]?.key;
+
+  const handleLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      // Only the surface counts; the rise overlaps the scene on purpose.
+      reportHeight?.(event.nativeEvent.layout.height - CENTER_BUTTON_RISE);
+    },
+    [reportHeight],
+  );
 
   const pressRoute = useCallback(
     (route: TabRoute) => {
@@ -67,27 +83,27 @@ const AppTabBar = ({
 
   return (
     <View
+      pointerEvents="box-none"
+      onLayout={handleLayout}
       style={[
         styles.container,
-        {
-          backgroundColor: background,
-          paddingBottom: Math.max(insets.bottom, space.xs),
-        },
+        { paddingBottom: insets.bottom + TAB_BAR_BOTTOM_GAP },
       ]}
     >
-      <View
-        style={[
-          styles.bar,
-          {
-            backgroundColor: palette.tabBar.background,
-            borderColor: palette.tabBar.border,
-            boxShadow: softShadow(palette.tabBar.shadow, 8, 28),
-          },
-        ]}
-      >
+      <View pointerEvents="box-none" style={styles.row}>
+        <View
+          pointerEvents="none"
+          style={[
+            styles.surface,
+            {
+              backgroundColor: palette.tabBar.background,
+              borderColor: palette.tabBar.border,
+              boxShadow: softShadow(palette.tabBar.shadow, 10, 30),
+            },
+          ]}
+        />
         {state.routes.map((route, index) => {
           const { options } = descriptors[route.key];
-          const isFocused = state.index === index;
           const label = getLabel(options, route.name);
 
           if (route.name === centerRouteName) {
@@ -97,7 +113,6 @@ const AppTabBar = ({
                 route={route}
                 label={label}
                 palette={palette}
-                haloColor={palette.tabBar.background}
                 accessibilityLabel={options.tabBarAccessibilityLabel}
                 onPressRoute={pressRoute}
                 onLongPressRoute={longPressRoute}
@@ -110,7 +125,7 @@ const AppTabBar = ({
               key={route.key}
               route={route}
               label={label}
-              focused={isFocused}
+              focused={state.index === index}
               palette={palette}
               badge={options.tabBarBadge}
               accessibilityLabel={options.tabBarAccessibilityLabel}
@@ -127,19 +142,26 @@ const AppTabBar = ({
 
 const styles = StyleSheet.create({
   container: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
     paddingHorizontal: space.sm,
-    // Room for the center button that rises above the bar; kept inside the
-    // container so the raised part stays tappable on Android.
-    paddingTop: CENTER_BUTTON_RISE,
   },
-  bar: {
+  row: {
     flexDirection: "row",
-    alignItems: "stretch",
     alignSelf: "center",
     width: "100%",
     maxWidth: MAX_BAR_WIDTH,
-    height: BAR_HEIGHT,
+    height: TAB_BAR_HEIGHT + CENTER_BUTTON_RISE,
     paddingHorizontal: space.xxs,
+  },
+  surface: {
+    position: "absolute",
+    top: CENTER_BUTTON_RISE,
+    left: 0,
+    right: 0,
+    bottom: 0,
     borderRadius: radius.xl,
     borderWidth: StyleSheet.hairlineWidth * 2,
   },

@@ -5,30 +5,36 @@ import { FontAwesome6 } from "@expo/vector-icons";
 import { moderateScale } from "react-native-size-matters";
 import PressableScale from "@/src/components/ui/PressableScale";
 import { BrandPalette, softShadow } from "@/src/theme";
+import {
+  CENTER_BUTTON_HALO,
+  CENTER_BUTTON_RISE,
+  CENTER_BUTTON_SIZE,
+  TAB_BAR_HEIGHT,
+  TAB_ICON_SIZE,
+  TAB_LABEL_SIZE,
+} from "./metrics";
 import type { TabRoute } from "./types";
 
-export const CENTER_BUTTON_SIZE = moderateScale(62);
-/** Part of the button that rises above the bar. */
-export const CENTER_BUTTON_RISE = CENTER_BUTTON_SIZE * 0.42;
-const HALO_WIDTH = moderateScale(5);
+const HALO_SIZE = CENTER_BUTTON_SIZE + CENTER_BUTTON_HALO * 2;
 
 type TabBarCenterButtonProps = {
   route: TabRoute;
   label: string;
   palette: BrandPalette;
-  /** Fills the gap around the button so it looks cut out of the bar. */
-  haloColor: string;
   accessibilityLabel?: string;
   onPressRoute: (route: TabRoute) => void;
   onLongPressRoute: (route: TabRoute) => void;
 };
 
-/** Raised round action in the middle of the bar ("Sotib olish"). */
+/**
+ * Raised round action in the middle of the bar ("Sotib olish"). The label
+ * uses the same layout as the regular tabs, so all labels share a baseline;
+ * the button itself floats above it.
+ */
 const TabBarCenterButton = ({
   route,
   label,
   palette,
-  haloColor,
   accessibilityLabel,
   onPressRoute,
   onLongPressRoute,
@@ -45,15 +51,26 @@ const TabBarCenterButton = ({
       accessibilityLabel={accessibilityLabel ?? label}
       onPress={onPress}
       onLongPress={onLongPress}
-      pressedScale={0.92}
+      pressedScale={0.94}
       style={styles.slot}
     >
+      <View style={styles.content}>
+        {/* Keeps the label on the same line as the other tabs. */}
+        <View style={styles.iconSpacer} />
+        <Text
+          style={[styles.label, { color: palette.tabBar.inactive }]}
+          numberOfLines={1}
+        >
+          {label}
+        </Text>
+      </View>
       <View
+        pointerEvents="none"
         style={[
           styles.halo,
           {
-            backgroundColor: haloColor,
-            boxShadow: softShadow(palette.tabBar.shadow, 8, 18),
+            backgroundColor: palette.tabBar.background,
+            boxShadow: softShadow(palette.tabBar.shadow, 6, 16),
           },
         ]}
       >
@@ -65,19 +82,11 @@ const TabBarCenterButton = ({
         >
           <FontAwesome6
             name="plus"
-            size={CENTER_BUTTON_SIZE * 0.42}
+            size={CENTER_BUTTON_SIZE * 0.44}
             color="#FFFFFF"
           />
         </LinearGradient>
       </View>
-      <Text
-        style={[styles.label, { color: palette.tabBar.inactive }]}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.8}
-      >
-        {label}
-      </Text>
     </PressableScale>
   );
 };
@@ -85,14 +94,32 @@ const TabBarCenterButton = ({
 const styles = StyleSheet.create({
   slot: {
     flex: 1,
+  },
+  content: {
+    marginTop: CENTER_BUTTON_RISE,
+    height: TAB_BAR_HEIGHT,
     alignItems: "center",
-    justifyContent: "flex-end",
-    paddingBottom: moderateScale(8),
+    justifyContent: "center",
+    paddingVertical: moderateScale(7),
+  },
+  iconSpacer: {
+    height: TAB_ICON_SIZE,
+  },
+  label: {
+    marginTop: moderateScale(3),
+    fontSize: TAB_LABEL_SIZE,
+    fontWeight: "600",
+    letterSpacing: -0.1,
   },
   halo: {
-    marginTop: -CENTER_BUTTON_RISE,
-    padding: HALO_WIDTH,
-    borderRadius: CENTER_BUTTON_SIZE,
+    position: "absolute",
+    top: 0,
+    alignSelf: "center",
+    width: HALO_SIZE,
+    height: HALO_SIZE,
+    borderRadius: HALO_SIZE / 2,
+    alignItems: "center",
+    justifyContent: "center",
   },
   button: {
     width: CENTER_BUTTON_SIZE,
@@ -100,11 +127,6 @@ const styles = StyleSheet.create({
     borderRadius: CENTER_BUTTON_SIZE / 2,
     alignItems: "center",
     justifyContent: "center",
-  },
-  label: {
-    marginTop: moderateScale(4),
-    fontSize: moderateScale(11),
-    fontWeight: "600",
   },
 });
 

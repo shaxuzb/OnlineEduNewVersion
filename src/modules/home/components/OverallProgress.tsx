@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
   },
   label: {
     marginTop: space.sm,
-    fontSize: fontSize.label,
+    fontSize: fontSize.body,
     fontWeight: "700",
   },
 });

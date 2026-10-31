@@ -1,11 +1,18 @@
-import React, { memo, useCallback } from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
+import React, { memo, useCallback, useState } from "react";
+import {
+  NativeSyntheticEvent,
+  StyleSheet,
+  Text,
+  TextLayoutEventData,
+  View,
+} from "react-native";
 import LinearGradient from "react-native-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import PressableScale from "@/src/components/ui/PressableScale";
 import { BrandPalette, radius, softShadow } from "@/src/theme";
 import { HomeSubject } from "../hooks/useHomeSubjects";
 import { COURSE_CARD_ASPECT } from "../constants/layout";
+import CourseEmblem from "./CourseEmblem";
 import DotGrid from "./DotGrid";
 
 type CourseCardProps = {
@@ -20,11 +27,23 @@ const CourseCard = ({ subject, width, palette, onPress }: CourseCardProps) => {
   const height = width * COURSE_CARD_ASPECT;
   const padding = width * 0.08;
   const arrowSize = width * 0.17;
-  const illustrationSize = width * 0.56;
-  // Never below 12 so the tagline stays readable on narrow phones.
-  const subtitleSize = Math.max(12, width * 0.068);
+  const titleSize = width * 0.098;
+  const [isTitleWrapped, setIsTitleWrapped] = useState(false);
+  // A two-line title pushes the tagline down; the emblem then shrinks and the
+  // tagline may use the full width, so the two never overlap.
+  const emblemSize = width * (isTitleWrapped ? 0.4 : 0.5);
+  const subtitleMaxWidth = width * (isTitleWrapped ? 0.84 : 0.62);
+  // Never below 11 (caption size) so the tagline stays readable.
+  const subtitleSize = Math.max(11, width * 0.066);
 
   const handlePress = useCallback(() => onPress(subject), [onPress, subject]);
+
+  const handleTitleLayout = useCallback(
+    (event: NativeSyntheticEvent<TextLayoutEventData>) => {
+      setIsTitleWrapped(event.nativeEvent.lines.length > 1);
+    },
+    [],
+  );
 
   return (
     <PressableScale
@@ -46,25 +65,22 @@ const CourseCard = ({ subject, width, palette, onPress }: CourseCardProps) => {
           <DotGrid dotSize={width * 0.022} color="rgba(255, 255, 255, 0.35)" />
         </View>
 
-        <Image
-          source={subject.appearance.illustration}
-          resizeMode="contain"
-          style={[
-            styles.illustration,
-            {
-              width: illustrationSize,
-              height: illustrationSize,
-              right: -width * 0.02,
-              bottom: -width * 0.02,
-            },
-          ]}
-        />
+        <View style={[styles.emblem, { right: 0, bottom: -width * 0.02 }]}>
+          <CourseEmblem
+            badge={subject.appearance.badge}
+            accent={accent}
+            accentKey={subject.appearance.accent}
+            size={emblemSize}
+          />
+        </View>
 
         <Text
-          style={[styles.title, { fontSize: width * 0.105 }]}
+          style={[
+            styles.title,
+            { fontSize: titleSize, lineHeight: titleSize * 1.15 },
+          ]}
           numberOfLines={2}
-          adjustsFontSizeToFit
-          minimumFontScale={0.75}
+          onTextLayout={handleTitleLayout}
         >
           {subject.subjectName}
         </Text>
@@ -75,7 +91,7 @@ const CourseCard = ({ subject, width, palette, onPress }: CourseCardProps) => {
               {
                 fontSize: subtitleSize,
                 lineHeight: subtitleSize * 1.3,
-                maxWidth: width * 0.62,
+                maxWidth: subtitleMaxWidth,
               },
             ]}
             numberOfLines={2}
@@ -121,7 +137,7 @@ const styles = StyleSheet.create({
   dots: {
     position: "absolute",
   },
-  illustration: {
+  emblem: {
     position: "absolute",
   },
   title: {
@@ -130,7 +146,11 @@ const styles = StyleSheet.create({
     maxWidth: "85%",
   },
   subtitle: {
-    color: "rgba(255, 255, 255, 0.9)",
+    color: "rgba(255, 255, 255, 0.92)",
+    // Keeps the tagline legible where it passes over the light emblem.
+    textShadowColor: "rgba(0, 0, 0, 0.18)",
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 2,
     fontWeight: "500",
     marginTop: 6,
   },

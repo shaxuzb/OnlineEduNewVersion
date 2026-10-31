@@ -1,9 +1,10 @@
 import React, { memo } from "react";
-import { StyleSheet, Text } from "react-native";
+import { StyleSheet, View } from "react-native";
 import LinearGradient from "react-native-linear-gradient";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import Svg, { Circle, Defs, RadialGradient, Stop } from "react-native-svg";
 import { GradientStops, softShadow } from "@/src/theme";
 import { SubjectBadge as SubjectBadgeModel } from "../constants/subjectAppearance";
+import SubjectSymbol from "./SubjectSymbol";
 
 type SubjectBadgeProps = {
   badge: SubjectBadgeModel;
@@ -12,55 +13,62 @@ type SubjectBadgeProps = {
   size: number;
 };
 
-/** Round, lit subject emblem: Σ for algebra, a compass for geometry, … */
-const SubjectBadge = ({ badge, gradient, glow, size }: SubjectBadgeProps) => {
-  const isLongText = badge.kind === "text" && badge.value.length > 2;
-
-  return (
+/**
+ * Round subject emblem lit like a sphere: the accent gradient, a specular
+ * highlight at the top left and a shade at the bottom.
+ */
+const SubjectBadge = ({ badge, gradient, glow, size }: SubjectBadgeProps) => (
+  <View
+    style={[
+      styles.shadowHost,
+      {
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        boxShadow: softShadow(glow, size * 0.14, size * 0.32),
+      },
+    ]}
+  >
     <LinearGradient
       colors={gradient}
       start={{ x: 0.15, y: 0 }}
       end={{ x: 0.85, y: 1 }}
-      style={[
-        styles.badge,
-        {
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          boxShadow: softShadow(glow, size * 0.12, size * 0.3),
-        },
-      ]}
+      style={[styles.sphere, { borderRadius: size / 2 }]}
     >
-      {badge.kind === "icon" ? (
-        <MaterialCommunityIcons
-          name={badge.name}
-          size={size * 0.52}
-          color="#FFFFFF"
-        />
-      ) : (
-        <Text
-          style={[styles.text, { fontSize: size * (isLongText ? 0.3 : 0.46) }]}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-        >
-          {badge.value}
-        </Text>
-      )}
+      <Svg
+        width={size}
+        height={size}
+        viewBox="0 0 100 100"
+        style={StyleSheet.absoluteFill}
+      >
+        <Defs>
+          <RadialGradient id="badge-light" cx="32%" cy="24%" r="62%">
+            <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.7" />
+            <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
+          </RadialGradient>
+          <RadialGradient id="badge-shade" cx="60%" cy="95%" r="60%">
+            <Stop offset="0" stopColor="#000000" stopOpacity="0.28" />
+            <Stop offset="1" stopColor="#000000" stopOpacity="0" />
+          </RadialGradient>
+        </Defs>
+        <Circle cx="50" cy="50" r="50" fill="url(#badge-shade)" />
+        <Circle cx="50" cy="50" r="50" fill="url(#badge-light)" />
+      </Svg>
+      <SubjectSymbol badge={badge} size={size} color="#FFFFFF" />
     </LinearGradient>
-  );
-};
+  </View>
+);
 
 const styles = StyleSheet.create({
-  badge: {
+  shadowHost: {
+    borderWidth: 2,
+    borderColor: "rgba(255, 255, 255, 0.5)",
+  },
+  sphere: {
+    flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 2,
-    borderColor: "rgba(255, 255, 255, 0.45)",
-  },
-  text: {
-    color: "#FFFFFF",
-    fontWeight: "800",
-    paddingHorizontal: 4,
+    overflow: "hidden",
   },
 });
 

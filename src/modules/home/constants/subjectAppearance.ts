@@ -1,4 +1,3 @@
-import { ImageSourcePropType } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { SubjectAccentKey } from "@/src/theme";
 
@@ -13,45 +12,41 @@ export type SubjectAppearance = {
   accent: SubjectAccentKey;
   badge: SubjectBadge;
   subtitle: string | null;
-  illustration: ImageSourcePropType;
 };
 
-const ILLUSTRATIONS = {
-  algebra: require("@/src/assets/icons/subjects/algebra.png"),
-  geometry: require("@/src/assets/icons/subjects/geometry.png"),
-  nationalCertificate: require("@/src/assets/icons/subjects/milliysertificat.png"),
-  school: require("@/src/assets/icons/subjects/bolalar.png"),
-  generic: require("@/src/assets/icons/subjects/bolalar3.png"),
-} as const;
+const ALGEBRA: SubjectAppearance = {
+  accent: "blue",
+  badge: { kind: "text", value: "Σ" },
+  subtitle: "Formulalar olamiga qadam qo‘ying",
+};
+
+const GEOMETRY: SubjectAppearance = {
+  accent: "violet",
+  badge: { kind: "icon", name: "math-compass" },
+  subtitle: "Shakllar va fazoni kashf eting",
+};
+
+const NATIONAL_CERTIFICATE: SubjectAppearance = {
+  accent: "green",
+  badge: { kind: "text", value: "A+" },
+  subtitle: "Yuqori natija sari ishonchli yo‘l",
+};
+
+const MANDATORY_MATH: SubjectAppearance = {
+  accent: "amber",
+  badge: { kind: "text", value: "DTM" },
+  subtitle: "DTM uchun mustahkam poydevor",
+};
 
 const BY_CODE: Record<string, SubjectAppearance> = {
-  ALGEBRA: {
-    accent: "blue",
-    badge: { kind: "text", value: "Σ" },
-    subtitle: "Formulalar olamiga qadam qo‘ying",
-    illustration: ILLUSTRATIONS.algebra,
-  },
-  GEOMETRY: {
-    accent: "violet",
-    badge: { kind: "icon", name: "math-compass" },
-    subtitle: "Shakllar va fazoni kashf eting",
-    illustration: ILLUSTRATIONS.geometry,
-  },
-  NATIONAL_CERTIFICATE: {
-    accent: "green",
-    badge: { kind: "text", value: "A+" },
-    subtitle: "Yuqori natija sari ishonchli yo‘l",
-    illustration: ILLUSTRATIONS.nationalCertificate,
-  },
+  ALGEBRA,
+  GEOMETRY,
+  NATIONAL_CERTIFICATE,
 };
 
-/**
- * Subjects the API knows only by name. These illustrations match what the
- * previous home screen showed for them.
- */
-const ILLUSTRATION_BY_NAME: Record<string, ImageSourcePropType> = {
-  "Maktab Dasturi": ILLUSTRATIONS.school,
-  "Digital SAT": ILLUSTRATIONS.generic,
+/** Subjects whose API code is not known yet are matched by their name. */
+const BY_NAME: Record<string, SubjectAppearance> = {
+  "Majburiy Matematika": MANDATORY_MATH,
 };
 
 const FALLBACK_ACCENTS: readonly SubjectAccentKey[] = [
@@ -70,21 +65,17 @@ const toInitials = (name: string) =>
     .join("");
 
 /**
- * Visual identity of a subject. Known codes get a fixed look; anything new
+ * Visual identity of a subject. Known subjects get a fixed look; anything new
  * coming from the API still renders, with a rotating accent and its initials.
  */
 export const getSubjectAppearance = (
   subjectCode: string,
   subjectName: string,
   position: number,
-): SubjectAppearance => {
-  const known = BY_CODE[subjectCode.trim().toUpperCase()];
-  if (known) return known;
-
-  return {
+): SubjectAppearance =>
+  BY_CODE[subjectCode.trim().toUpperCase()] ??
+  BY_NAME[subjectName.trim()] ?? {
     accent: FALLBACK_ACCENTS[position % FALLBACK_ACCENTS.length],
     badge: { kind: "text", value: toInitials(subjectName) || "?" },
     subtitle: null,
-    illustration: ILLUSTRATION_BY_NAME[subjectName] ?? ILLUSTRATIONS.generic,
   };
-};

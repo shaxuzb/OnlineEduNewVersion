@@ -26,7 +26,7 @@ const SubjectProgressRow = ({
           styles.pill,
           {
             marginLeft: badgeSize / 2,
-            paddingLeft: badgeSize / 2 + space.sm,
+            paddingLeft: badgeSize / 2 + space.xs,
             minHeight: badgeSize * 0.86,
             backgroundColor: palette.glass.fill,
             borderColor: palette.glass.border,
@@ -36,8 +36,6 @@ const SubjectProgressRow = ({
         <Text
           style={[styles.name, { color: palette.onBrand }]}
           numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.8}
         >
           {subject.subjectName}
         </Text>
@@ -78,7 +76,7 @@ const styles = StyleSheet.create({
   pill: {
     borderRadius: radius.pill,
     borderWidth: StyleSheet.hairlineWidth * 2,
-    paddingRight: space.md,
+    paddingRight: space.sm,
     paddingVertical: space.xs,
     justifyContent: "center",
   },
@@ -87,7 +85,8 @@ const styles = StyleSheet.create({
     left: 0,
   },
   name: {
-    fontSize: fontSize.label,
+    // One size for every subject; a long name is ellipsized, not shrunk.
+    fontSize: fontSize.body,
     fontWeight: "700",
   },
   meter: {

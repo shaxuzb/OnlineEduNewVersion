@@ -11,7 +11,8 @@ import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import LinearGradient from "react-native-linear-gradient";
 import { moderateScale } from "react-native-size-matters";
 import { FontAwesome6, Ionicons } from "@expo/vector-icons";
-import { AppTabBar } from "../../components/tab-bar";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { AppTabBar, getTabBarOccupiedHeight } from "../../components/tab-bar";
 import { modalService } from "../../components/modals/modalService";
 import { useAuth } from "../../context/AuthContext";
 import { useAppIconBadge } from "../../hooks/useAppIconBadge";
@@ -47,12 +48,6 @@ const CHAT_ICON = renderIonicon("chatbubble-ellipses");
 const renderTabBar = (props: BottomTabBarProps) => (
   <AppTabBar {...props} centerRouteName={CENTER_ROUTE} />
 );
-
-const SCREEN_OPTIONS: BottomTabNavigationOptions = {
-  headerShown: false,
-  lazy: true,
-  freezeOnBlur: true,
-};
 
 const renderSaveHeaderBackground = () => (
   <LinearGradient
@@ -90,6 +85,20 @@ const MainTabNavigator = React.memo(() => {
   const { data: paymentNotificationCount = 0 } = usePaymentNotificationCount();
 
   useAppIconBadge(unreadChatCount + paymentNotificationCount);
+
+  const { bottom: bottomInset } = useSafeAreaInsets();
+
+  // The tab bar floats over the scenes; this padding keeps every screen's
+  // last row above it without each screen having to know about the bar.
+  const screenOptions = useMemo<BottomTabNavigationOptions>(
+    () => ({
+      headerShown: false,
+      lazy: true,
+      freezeOnBlur: true,
+      sceneStyle: { paddingBottom: getTabBarOccupiedHeight(bottomInset) },
+    }),
+    [bottomInset],
+  );
 
   const hasStatisticsAccess = useMemo(
     () =>
@@ -170,7 +179,7 @@ const MainTabNavigator = React.memo(() => {
   return (
     <Tab.Navigator
       detachInactiveScreens
-      screenOptions={SCREEN_OPTIONS}
+      screenOptions={screenOptions}
       tabBar={renderTabBar}
     >
       <Tab.Screen

@@ -1,17 +1,25 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { SystemBars } from "react-native-edge-to-edge";
 import {
   Alert,
   Platform,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   View,
 } from "react-native";
+import Animated, {
+  Extrapolation,
+  interpolate,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+} from "react-native-reanimated";
 import LinearGradient from "react-native-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { moderateScale } from "react-native-size-matters";
 import {
   CompositeNavigationProp,
+  useFocusEffect,
   useNavigation,
 } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -47,6 +55,33 @@ const HomeScreen = () => {
   const { subjects, overallProgress, isLoading, isError, refetch } =
     useHomeSubjects();
   const [isPullRefreshing, setIsPullRefreshing] = useState(false);
+  const scrollY = useSharedValue(0);
+  const statusBarHeight = insets.top;
+
+  const handleScroll = useAnimatedScrollHandler((event) => {
+    scrollY.value = event.contentOffset.y;
+  });
+
+  // Fades in only once content starts sliding under the status bar, so the
+  // header gradient stays seamless at rest.
+  const backdropStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(
+      scrollY.value,
+      [0, statusBarHeight],
+      [0, 1],
+      Extrapolation.CLAMP,
+    ),
+  }));
+
+  // White status bar icons over the blue header while this screen is shown.
+  useFocusEffect(
+    useCallback(() => {
+      const entry = SystemBars.pushStackEntry({
+        style: { statusBar: "light" },
+      });
+      return () => SystemBars.popStackEntry(entry);
+    }, []),
+  );
 
   useEffect(() => {
     if (isError) {
@@ -93,9 +128,9 @@ const HomeScreen = () => {
   );
   const ringSize = Math.min(
     RING_MAX_SIZE,
-    Math.max(RING_MIN_SIZE, innerWidth * 0.37),
+    Math.max(RING_MIN_SIZE, innerWidth * 0.34),
   );
-  const badgeSize = isCompact ? 40 : Math.min(moderateScale(46), 56);
+  const badgeSize = isCompact ? 38 : Math.min(moderateScale(42), 52);
   const columnStyle = {
     width: contentWidth,
     paddingHorizontal: HORIZONTAL_PADDING,
@@ -103,7 +138,9 @@ const HomeScreen = () => {
 
   return (
     <View style={[styles.root, { backgroundColor: canvas }]}>
-      <ScrollView
+      <Animated.ScrollView
+        onScroll={handleScroll}
+        scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
         refreshControl={
@@ -179,7 +216,19 @@ const HomeScreen = () => {
             />
           </View>
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
+      {/* Content scrolls under the status bar; this keeps the icons on blue. */}
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.statusBarBackdrop,
+          {
+            height: statusBarHeight,
+            backgroundColor: palette.headerGradient[1],
+          },
+          backdropStyle,
+        ]}
+      />
     </View>
   );
 };
@@ -191,6 +240,12 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     paddingBottom: space.xxl,
+  },
+  statusBarBackdrop: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
   },
   overscrollFill: {
     position: "absolute",
@@ -206,7 +261,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     marginTop: space.lg,
-    gap: space.md,
+    gap: space.sm,
   },
   heroList: {
     flex: 1,
