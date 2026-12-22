@@ -13,6 +13,18 @@ export const confirmLeaveTest = (onLeave: () => void) =>
     onOk: onLeave,
   });
 
+/** The server takes no result without at least one answer. */
+export const alertNothingAnswered = (isTimeUp = false) =>
+  alertService.open({
+    art: isTimeUp ? "clock" : "target",
+    title: isTimeUp ? "Vaqt tugadi" : "Hali javob belgilanmagan",
+    description: isTimeUp
+      ? "Birorta savolga javob berilmagani uchun natija saqlanmaydi."
+      : "Testni yakunlash uchun kamida bitta savolga javob bering.",
+    showCancel: false,
+    okText: "Tushunarli",
+  });
+
 /** Shows how many questions are answered and asks before submitting. */
 export const confirmFinishTest = (
   totalQuestions: number,

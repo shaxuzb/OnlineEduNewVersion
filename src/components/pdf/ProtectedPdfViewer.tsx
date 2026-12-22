@@ -37,16 +37,20 @@ export default function ProtectedPdfViewer({
   }, [onLoadStateChange, status]);
 
   if (status === "error") {
+    // The document is not on the server yet: nothing is wrong with the phone.
+    const isMissing = errorMessage === "HTTP 404";
     // The viewer also sits in small panes, so everything here is compact.
     return (
       <View style={[styles.error, { backgroundColor: palette.card }]}>
         <Art name="notebook" size={84} />
         <AppText size={17} weight="bold" color="heading">
-          PDF yuklanmadi
+          {isMissing ? "PDF hali qo‘shilmagan" : "PDF yuklanmadi"}
         </AppText>
         {errorMessage ? (
           <AppText size={13} color="muted" align="center" numberOfLines={3}>
-            {errorMessage}
+            {isMissing
+              ? "Bu fayl serverga hali yuklanmagan. Keyinroq qayta urinib ko‘ring."
+              : errorMessage}
           </AppText>
         ) : null}
         <Button

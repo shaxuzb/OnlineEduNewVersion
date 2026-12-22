@@ -8,6 +8,7 @@ import {
 import type { RootStackParamList } from "@/src/navigation/rootTypes";
 import { getApiMessage } from "@/src/services/api/apiError";
 import {
+  alertNothingAnswered,
   alertSubmitFailed,
   alertUserMissing,
   confirmFinishTest,
@@ -65,6 +66,10 @@ export const useMockTestAttempt = (
       return;
     }
     const given = Object.values(answers);
+    if (given.length === 0) {
+      alertNothingAnswered();
+      return;
+    }
 
     const submit = async () => {
       try {

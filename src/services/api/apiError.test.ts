@@ -37,6 +37,12 @@ describe("getApiMessage", () => {
     ).toBe("Band");
   });
 
+  it("prefers the explanation over the title, except after a crash", () => {
+    const body = { title: "Data not found", detail: "PDF topilmadi" };
+    expect(getApiMessage(axiosError(404, body))).toBe("PDF topilmadi");
+    expect(getApiMessage(axiosError(500, body))).toBe("Data not found");
+  });
+
   it("returns undefined without a body", () => {
     expect(getApiMessage(axiosError(400, ""))).toBeUndefined();
     expect(getApiMessage(new Error("x"))).toBeUndefined();

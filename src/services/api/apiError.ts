@@ -13,7 +13,12 @@ export const getApiMessage = (error: unknown): string | undefined => {
   if (!axios.isAxiosError(error)) return undefined;
   const data = error.response?.data as
     | string
-    | { message?: unknown; title?: unknown; errors?: unknown }
+    | {
+        message?: unknown;
+        detail?: unknown;
+        title?: unknown;
+        errors?: unknown;
+      }
     | undefined;
   if (typeof data === "string") {
     // A proxy answers with a whole HTML page.
@@ -27,6 +32,14 @@ export const getApiMessage = (error: unknown): string | undefined => {
       .flat()
       .find((item): item is string => typeof item === "string");
     if (first) return first;
+  }
+  // After a crash `detail` may hold the exception text, which helps nobody.
+  if (
+    (error.response?.status ?? 0) < 500 &&
+    typeof data.detail === "string" &&
+    data.detail
+  ) {
+    return data.detail;
   }
   if (typeof data.title === "string" && data.title) return data.title;
   return undefined;

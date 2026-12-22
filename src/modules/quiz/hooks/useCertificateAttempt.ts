@@ -10,6 +10,7 @@ import { getApiMessage } from "@/src/services/api/apiError";
 import type { LocalQuizAnswer } from "../screens/CertificateQuizScreen/types";
 import { toCertificateSubmission } from "../utils/answerKeys";
 import {
+  alertNothingAnswered,
   alertSubmitFailed,
   alertUserMissing,
   confirmFinishTest,
@@ -70,6 +71,10 @@ export const useCertificateAttempt = (
         return;
       }
       const answers = Object.values(answersByKey);
+      if (!answers.some((answer) => answer.selectedOption)) {
+        alertNothingAnswered(autoSubmit);
+        return;
+      }
 
       const submit = async () => {
         try {
