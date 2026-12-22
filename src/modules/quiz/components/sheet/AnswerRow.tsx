@@ -1,7 +1,7 @@
 import React, { memo, ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import AppText from "@/src/components/ui/AppText";
-import { s, shadow, usePalette } from "@/src/theme";
+import { dropShadow, s, usePalette } from "@/src/theme";
 
 /** Height of one row and the space under it, for `getItemLayout`. */
 export const ANSWER_ROW_HEIGHT = s(53);
@@ -28,7 +28,7 @@ const AnswerRow = ({
         {
           height,
           backgroundColor: palette.card,
-          boxShadow: shadow(palette.shadow, 5, 12),
+          ...dropShadow(palette.shadow, 5, 12),
         },
       ]}
     >

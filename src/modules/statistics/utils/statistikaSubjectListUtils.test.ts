@@ -27,6 +27,18 @@ describe("statistics subject list data", () => {
     expect(getStatisticsThemeKey(chapters[0].themes[0])).toBe("theme-23");
   });
 
+  it("leaves out chapters that have no tests", () => {
+    const chapters = [
+      { id: 1, ordinalNumber: 1, name: "Bo‘sh", themes: [] },
+      { id: 2, ordinalNumber: 2, name: "Testli", themes: [{ id: 5 }] },
+      { id: 3, ordinalNumber: 3, name: "Null", themes: null },
+    ] as unknown as ChapterWithThemesStatistic[];
+
+    expect(buildStatisticsSections(chapters).map(({ key }) => key)).toEqual([
+      "chapter-2",
+    ]);
+  });
+
   it("returns an empty list before statistics data arrives", () => {
     expect(buildStatisticsSections(undefined)).toEqual([]);
   });

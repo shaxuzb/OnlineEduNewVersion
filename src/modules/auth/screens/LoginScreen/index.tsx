@@ -4,7 +4,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import React, { useRef, useState } from "react";
 import { ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
-import LinearGradient from "react-native-linear-gradient";
+import LinearGradient from "@/src/components/ui/LinearGradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppText from "@/src/components/ui/AppText";
 import Appear from "@/src/components/ui/Appear";
@@ -18,6 +18,7 @@ import { useAuth } from "@/src/context/AuthContext";
 import type { AuthStackParamList } from "@/src/navigation/authTypes";
 import { radius, s, usePalette } from "@/src/theme";
 import SupportModal from "../../components/SupportModal";
+import { liteShadow } from "@/src/utils/devicePerformance";
 
 const LoginScreen: React.FC = () => {
   const [email, setEmail] = useState("");
@@ -189,7 +190,7 @@ const styles = StyleSheet.create({
     marginTop: -radius.xl,
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
-    boxShadow: "0px -10px 30px 0px rgba(10, 40, 150, 0.16)",
+    boxShadow: liteShadow("0px -10px 30px 0px rgba(10, 40, 150, 0.16)"),
   },
   form: { paddingHorizontal: s(20), paddingTop: s(26), gap: s(15) },
   forgot: { alignSelf: "flex-end", marginTop: -s(4) },

@@ -1,7 +1,7 @@
 import React, { memo } from "react";
 import { StyleSheet, View } from "react-native";
-import LinearGradient from "react-native-linear-gradient";
-import { gloss, s, shadow, ToneKey, usePalette } from "@/src/theme";
+import LinearGradient from "@/src/components/ui/LinearGradient";
+import { dropShadow, gloss, s, ToneKey, usePalette } from "@/src/theme";
 import AppText from "./AppText";
 import Icon, { IconName } from "./Icon";
 
@@ -28,7 +28,7 @@ const Tile = ({
   const box = { width: s(size), height: s(size), borderRadius: s(radius) };
 
   return (
-    <View style={[box, { boxShadow: shadow(colors.glow, 5, 10) }]}>
+    <View style={[box, dropShadow(colors.glow, 5, 10, colors.gradient[1])]}>
       <LinearGradient
         colors={colors.gradient}
         start={{ x: 0.3, y: 0 }}

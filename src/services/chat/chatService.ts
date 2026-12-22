@@ -1,15 +1,9 @@
 import { ChatMessage } from "@/src/types";
+import { getApiStatus } from "../api/apiError";
 import { $axiosPrivate } from "../api/AxiosService";
 import { ChatUnreadState, normalizeUnreadPayload } from "./chatRealtimeUtils";
 
 export type ChatReader = "Admin" | "User";
-
-export interface ChatThread {
-  id: number | string;
-  userId?: number;
-  unreadForAdmin: number;
-  [key: string]: unknown;
-}
 
 export const chatService = {
   getUnread: async (): Promise<ChatUnreadState> => {
@@ -17,23 +11,22 @@ export const chatService = {
     return normalizeUnreadPayload(data);
   },
 
-  getThreads: async (): Promise<ChatThread[]> => {
-    const { data } = await $axiosPrivate.get<
-      ChatThread[] | { threads: ChatThread[] }
-    >("/chat/threads");
-    return Array.isArray(data) ? data : data.threads;
-  },
-
   getChatMessages: async (userId: number): Promise<ChatMessage[] | null> => {
-    const { data } = await $axiosPrivate.get<ChatMessage[]>(
-      `/chat/${userId}/messages`,
-      {
-        params: {
-          take: 500,
+    try {
+      const { data } = await $axiosPrivate.get<ChatMessage[]>(
+        `/chat/${userId}/messages`,
+        {
+          params: {
+            take: 500,
+          },
         },
-      },
-    );
-    return [...data].reverse();
+      );
+      return [...data].reverse();
+    } catch (error) {
+      // Nobody has written yet: an empty chat, not a failure.
+      if (getApiStatus(error) === 404) return [];
+      throw error;
+    }
   },
   sendMessage: async (values: {
     userId: number;

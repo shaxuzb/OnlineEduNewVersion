@@ -4,7 +4,6 @@ import { AccentKey, s, usePalette } from "@/src/theme";
 import AppText from "../ui/AppText";
 import Card from "../ui/Card";
 import Icon from "../ui/Icon";
-import ProgressBar from "../ui/ProgressBar";
 import Tile from "../ui/Tile";
 
 type LessonRowProps = {
@@ -32,7 +31,8 @@ const LessonRow = ({
   disabled = false,
   onPress,
 }: LessonRowProps) => {
-  const tone = usePalette().tones[accent];
+  const palette = usePalette();
+  const tone = palette.tones[accent];
 
   return (
     <Card
@@ -58,12 +58,18 @@ const LessonRow = ({
             <AppText size={13} weight="bold" color={tone.solid}>
               {percent}%
             </AppText>
-            <ProgressBar
-              percent={percent}
-              height={5}
-              color={tone.gradient[1]}
-              style={styles.bar}
-            />
+            {/* Still, unlike `ProgressBar`: a list mounts many while it flies. */}
+            <View style={[styles.bar, { backgroundColor: palette.track }]}>
+              <View
+                style={[
+                  styles.fill,
+                  {
+                    width: `${Math.min(100, Math.max(0, percent || 0))}%`,
+                    backgroundColor: tone.gradient[1],
+                  },
+                ]}
+              />
+            </View>
           </>
         )}
       </View>
@@ -83,7 +89,14 @@ const styles = StyleSheet.create({
   },
   texts: { flex: 1, gap: 1 },
   progress: { minWidth: s(38), alignItems: "flex-end", gap: s(5) },
-  bar: { width: s(38) },
+  bar: {
+    width: s(38),
+    height: s(5),
+    borderRadius: s(5),
+    overflow: "hidden",
+  },
+  // 0% still shows a dot, so the track reads as a progress bar.
+  fill: { height: "100%", minWidth: s(5), borderRadius: s(5) },
 });
 
 export default memo(LessonRow);

@@ -1,5 +1,8 @@
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import React from "react";
+import { FREEZE_ON_BLUR } from "./freezeOnBlur";
+import { useSession } from "@/src/hooks/useSession";
+import { adminScreens } from "@/src/modules/admin";
 import { chatScreens } from "@/src/modules/chat";
 import { coursesScreens } from "@/src/modules/courses";
 import { newsScreens } from "@/src/modules/news";
@@ -14,16 +17,35 @@ import type { RootStackParamList } from "./rootTypes";
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export const MainStackNavigator = React.memo(function MainStackNavigator() {
+  const { isAdmin } = useSession();
+
   return (
     <Stack.Navigator
       screenOptions={{
         animation: "ios_from_right",
-        freezeOnBlur: true,
+        freezeOnBlur: FREEZE_ON_BLUR,
         headerShown: false,
       }}
     >
       <Stack.Screen name="MainTabs" component={MainTabNavigator} />
       <Stack.Screen name="Chat" getComponent={chatScreens.Chat} />
+      {isAdmin ? (
+        <Stack.Group>
+          <Stack.Screen
+            name="AdminChats"
+            getComponent={adminScreens.AdminChats}
+          />
+          <Stack.Screen name="AdminChat" getComponent={chatScreens.AdminChat} />
+          <Stack.Screen
+            name="AdminUser"
+            getComponent={adminScreens.AdminUser}
+          />
+          <Stack.Screen
+            name="AdminGrantPlan"
+            getComponent={adminScreens.AdminGrantPlan}
+          />
+        </Stack.Group>
+      ) : null}
       <Stack.Screen name="News" getComponent={newsScreens.News} />
       <Stack.Screen
         name="StatistikaDetail"

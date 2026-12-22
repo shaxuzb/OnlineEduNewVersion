@@ -11,6 +11,7 @@ import React, {
 import {
   ActivityIndicator,
   BackHandler,
+  Platform,
   StyleSheet,
   TextInput,
   View,
@@ -28,6 +29,7 @@ import Button from "@/src/components/ui/Button";
 import { font, s, usePalette } from "@/src/theme";
 import { buildMathKeyboardHtml } from "../utils/mathKeyboardHtml";
 import { useTestStage } from "./sheet/TestStage";
+import { liteShadow } from "@/src/utils/devicePerformance";
 
 export interface MathKeyboardRef {
   open: (value: string, label: string) => void;
@@ -103,6 +105,9 @@ const MathKeyboard = forwardRef<MathKeyboardRef, MathKeyboardProps>(
     }, []);
 
     const showValue = useCallback((value: string) => {
+      // On iOS the page can only focus its field while the web view itself
+      // may take the focus.
+      if (Platform.OS === "ios") webViewRef.current?.requestFocus();
       webViewRef.current?.injectJavaScript(
         `window.openField(${JSON.stringify(value)}); true;`,
       );
@@ -264,6 +269,9 @@ const MathKeyboard = forwardRef<MathKeyboardRef, MathKeyboardProps>(
               keyboardDisplayRequiresUserAction={false}
               hideKeyboardAccessoryView
               scrollEnabled={false}
+              // Android scales page text by the system font size; the keys and
+              // the field have fixed sizes, so it would overflow them.
+              textZoom={100}
               overScrollMode="never"
               originWhitelist={["*"]}
             />
@@ -291,7 +299,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: s(28),
     borderTopRightRadius: s(28),
     overflow: "hidden",
-    boxShadow: "0px -12px 34px 0px rgba(6, 18, 80, 0.26)",
+    boxShadow: liteShadow("0px -12px 34px 0px rgba(6, 18, 80, 0.26)"),
   },
   header: {
     flexDirection: "row",

@@ -1,14 +1,15 @@
 import React, { memo } from "react";
 import { StyleSheet, View } from "react-native";
-import LinearGradient from "react-native-linear-gradient";
+import LinearGradient from "@/src/components/ui/LinearGradient";
 import AppText from "@/src/components/ui/AppText";
 import Art from "@/src/components/ui/Art";
 import DotGrid from "@/src/components/ui/DotGrid";
 import Icon from "@/src/components/ui/Icon";
 import PressableScale from "@/src/components/ui/PressableScale";
-import { gloss, s, shadow, usePalette } from "@/src/theme";
+import { dropShadow, gloss, s, usePalette } from "@/src/theme";
 import { COURSE_CARD_ASPECT } from "../constants/layout";
 import { HomeSubject } from "../hooks/useHomeSubjects";
+import { liteShadow } from "@/src/utils/devicePerformance";
 
 type CourseCardProps = {
   subject: HomeSubject;
@@ -30,8 +31,8 @@ const CourseCard = ({ subject, width, onPress }: CourseCardProps) => {
         {
           width,
           height: width * COURSE_CARD_ASPECT,
-          boxShadow: shadow(tone.glow, 10, 20),
         },
+        dropShadow(tone.glow, 10, 20, tone.gradient[1]),
       ]}
     >
       <LinearGradient
@@ -109,7 +110,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "#FFFFFF",
-    boxShadow: "0px 5px 10px 0px rgba(0, 0, 0, 0.14)",
+    boxShadow: liteShadow("0px 5px 10px 0px rgba(0, 0, 0, 0.14)"),
   },
 });
 

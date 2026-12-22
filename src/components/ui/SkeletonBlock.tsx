@@ -1,13 +1,12 @@
 import React, { memo, useEffect } from "react";
-import { DimensionValue, StyleProp, ViewStyle } from "react-native";
-import Animated, {
-  cancelAnimation,
+import {
+  Animated,
+  DimensionValue,
   Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from "react-native-reanimated";
+  StyleProp,
+  useAnimatedValue,
+  ViewStyle,
+} from "react-native";
 
 const PULSE_DURATION_MS = 900;
 
@@ -20,7 +19,7 @@ type SkeletonBlockProps = {
 };
 
 /**
- * Loading placeholder that pulses its opacity on the UI thread. The older
+ * Loading placeholder that pulses its opacity on the native driver. The older
  * `Skeleton` interpolates a color on the JS thread every frame, which adds up
  * when a screen shows a dozen of them.
  */
@@ -31,29 +30,28 @@ const SkeletonBlock = ({
   radius = 8,
   style,
 }: SkeletonBlockProps) => {
-  const opacity = useSharedValue(1);
+  const opacity = useAnimatedValue(1);
 
   useEffect(() => {
-    opacity.value = withRepeat(
-      withTiming(0.45, {
+    const fade = (toValue: number) =>
+      Animated.timing(opacity, {
+        toValue,
         duration: PULSE_DURATION_MS,
         easing: Easing.inOut(Easing.quad),
-      }),
-      -1,
-      true,
-    );
+        useNativeDriver: true,
+      });
+    const pulse = Animated.loop(Animated.sequence([fade(0.45), fade(1)]));
+    pulse.start();
 
-    return () => cancelAnimation(opacity);
+    return () => pulse.stop();
   }, [opacity]);
-
-  const animatedStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));
 
   return (
     <Animated.View
       style={[
         { width, height, borderRadius: radius, backgroundColor: color },
         style,
-        animatedStyle,
+        { opacity },
       ]}
     />
   );

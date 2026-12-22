@@ -1,13 +1,13 @@
-import React, { useCallback, useState } from "react";
-import { Platform, RefreshControl, StyleSheet, View } from "react-native";
-import Animated, {
-  Extrapolation,
-  interpolate,
-  useAnimatedScrollHandler,
-  useAnimatedStyle,
-  useSharedValue,
-} from "react-native-reanimated";
-import LinearGradient from "react-native-linear-gradient";
+import React, { useCallback, useMemo, useState } from "react";
+import {
+  Animated,
+  Platform,
+  RefreshControl,
+  StyleSheet,
+  useAnimatedValue,
+  View,
+} from "react-native";
+import LinearGradient from "@/src/components/ui/LinearGradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   CompositeNavigationProp,
@@ -42,23 +42,29 @@ const HomeScreen = () => {
   const { subjects, overallProgress, isLoading, isError, refetch } =
     useHomeSubjects();
   const [isPullRefreshing, setIsPullRefreshing] = useState(false);
-  const scrollY = useSharedValue(0);
+  const scrollY = useAnimatedValue(0);
   const statusBarHeight = insets.top;
 
-  const handleScroll = useAnimatedScrollHandler((event) => {
-    scrollY.value = event.contentOffset.y;
-  });
+  const handleScroll = useMemo(
+    () =>
+      Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
+        useNativeDriver: true,
+      }),
+    [scrollY],
+  );
 
   // Fades in only once content starts sliding under the status bar, so the
   // header gradient stays seamless at rest.
-  const backdropStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(
-      scrollY.value,
-      [0, statusBarHeight],
-      [0, 1],
-      Extrapolation.CLAMP,
-    ),
-  }));
+  const backdropStyle = useMemo(
+    () => ({
+      opacity: scrollY.interpolate({
+        inputRange: [0, Math.max(1, statusBarHeight)],
+        outputRange: [0, 1],
+        extrapolate: "clamp",
+      }),
+    }),
+    [scrollY, statusBarHeight],
+  );
 
   const handleRefresh = useCallback(async () => {
     setIsPullRefreshing(true);

@@ -1,21 +1,25 @@
 import { useMutation } from "@tanstack/react-query";
 import React, { memo } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { alertService } from "@/src/components/alert/alertService";
-import { Screen, useSheetContentStyle } from "@/src/components/layout";
+import {
+  CollapsibleScreen,
+  HeroScrollView,
+  useSheetContentStyle,
+} from "@/src/components/layout";
 import AppText from "@/src/components/ui/AppText";
 import Appear from "@/src/components/ui/Appear";
 import Button from "@/src/components/ui/Button";
 import { useAuth } from "@/src/context/AuthContext";
 import { s } from "@/src/theme";
-import Avatar from "../../components/Avatar";
-import InfoCard from "../../components/InfoCard";
+import Avatar from "@/src/components/ui/Avatar";
+import InfoCard from "@/src/components/ui/InfoCard";
 import { accountService } from "../../services/accountService";
 
 const NO_DATA = "Ma'lumot yo'q";
 
 function UserDetailScreen() {
-  const { user, logout } = useAuth();
+  const { user, plan, logout } = useAuth();
   const contentStyle = useSheetContentStyle(13);
   const mutation = useMutation({
     mutationFn: async () => {
@@ -53,8 +57,11 @@ function UserDetailScreen() {
   const fullName = user?.fullName || "Foydalanuvchi";
 
   return (
-    <Screen
+    <CollapsibleScreen
       title="Shaxsiy ma’lumotlar"
+      compactTitle={fullName}
+      compactDetail={plan ? `${plan.plan.tier} obuna` : "Shaxsiy ma’lumotlar"}
+      compactLeading={<Avatar name={fullName} size={36} />}
       hero={
         <View style={styles.hero}>
           <Appear kind="pop">
@@ -74,10 +81,7 @@ function UserDetailScreen() {
         </View>
       }
     >
-      <ScrollView
-        contentContainerStyle={contentStyle}
-        showsVerticalScrollIndicator={false}
-      >
+      <HeroScrollView contentContainerStyle={contentStyle}>
         <Appear index={0}>
           <InfoCard
             art="user"
@@ -130,8 +134,8 @@ function UserDetailScreen() {
             style={styles.delete}
           />
         </Appear>
-      </ScrollView>
-    </Screen>
+      </HeroScrollView>
+    </CollapsibleScreen>
   );
 }
 

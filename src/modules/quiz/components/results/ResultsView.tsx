@@ -79,7 +79,6 @@ export default function ResultsView({
     navigation.setOptions({
       headerBackVisible: false,
       gestureEnabled: isFromHistory,
-      freezeOnBlur: true,
     });
   }, [isFromHistory, navigation]);
 

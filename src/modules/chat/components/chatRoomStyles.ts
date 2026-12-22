@@ -18,7 +18,7 @@ export const styles = StyleSheet.create({
     marginVertical: s(10),
   },
   unreadLine: { flex: 1, height: StyleSheet.hairlineWidth * 2, opacity: 0.4 },
-  toBottom: { position: "absolute", right: GUTTER, bottom: s(96) },
+  toBottom: { position: "absolute", right: GUTTER, bottom: s(12) },
   toBottomButton: {
     width: s(42),
     height: s(42),

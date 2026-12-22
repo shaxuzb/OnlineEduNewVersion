@@ -11,6 +11,10 @@ export type CertificateTestMode = "timed" | "untimed";
 export type RootStackParamList = {
   MainTabs: NavigatorScreenParams<MainTabParamList> | undefined;
   Chat: undefined;
+  AdminChats: undefined;
+  AdminChat: { userId: number; userName: string };
+  AdminUser: { userId: number; userName: string };
+  AdminGrantPlan: { userId: number; userName: string };
   News: undefined;
   StatistikaDetail: {
     userId: number;

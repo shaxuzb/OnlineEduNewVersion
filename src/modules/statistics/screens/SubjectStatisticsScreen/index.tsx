@@ -1,9 +1,19 @@
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import React, { useCallback, useMemo, useState } from "react";
-import { RefreshControl, SectionList, StyleSheet } from "react-native";
+import { RefreshControl, StyleSheet } from "react-native";
+import EmptyState from "@/src/components/feedback/EmptyState";
 import ErrorData from "@/src/components/feedback/ErrorData";
-import { Screen, useSheetContentStyle } from "@/src/components/layout";
-import { LessonRow, SubjectHero } from "@/src/components/subject";
+import {
+  CollapsibleScreen,
+  HeroFill,
+  HeroSectionList,
+  useSheetContentStyle,
+} from "@/src/components/layout";
+import {
+  LessonRow,
+  SubjectHero,
+  SubjectProgress,
+} from "@/src/components/subject";
 import AppText from "@/src/components/ui/AppText";
 import Appear from "@/src/components/ui/Appear";
 import ListSkeleton from "@/src/components/ui/ListSkeleton";
@@ -12,6 +22,7 @@ import { RootStackParamList } from "@/src/navigation/rootTypes";
 import { getSubjectLook, s, usePalette } from "@/src/theme";
 import { ChapterThemeStatistic } from "@/src/types";
 import NoTestResultsModal from "../../components/NoTestResultsModal";
+import { getStatisticsResultSource } from "../../utils/statisticsSourceUtils";
 import {
   buildStatisticsSections,
   getStatisticsThemeKey,
@@ -27,6 +38,7 @@ export default function StatistikaSubjectScreen({ navigation, route }: Props) {
   const look = getSubjectLook(subjectCode, subjectName);
   const contentStyle = useSheetContentStyle(0);
 
+  const isMockSubject = getStatisticsResultSource(subjectCode) === "mockTest";
   const palette = usePalette();
   const { data, isLoading, isFetching, isRefetching, isError, refetch } =
     useThemeStatistics(userId, subjectId);
@@ -69,8 +81,20 @@ export default function StatistikaSubjectScreen({ navigation, route }: Props) {
   );
 
   const renderItem = useCallback(
-    ({ item, index }: { item: ChapterThemeStatistic; index: number }) => (
-      <Appear index={index} style={styles.item}>
+    ({
+      item,
+      index,
+      section,
+    }: {
+      item: ChapterThemeStatistic;
+      index: number;
+      section: StatisticsSubjectSection;
+    }) => (
+      // Later chapters mount while the list flies, so they skip the entrance.
+      <Appear
+        index={section === sections[0] ? index : Infinity}
+        style={styles.item}
+      >
         <LessonRow
           accent={look.accent}
           number={item.ordinalNumber}
@@ -83,33 +107,47 @@ export default function StatistikaSubjectScreen({ navigation, route }: Props) {
         />
       </Appear>
     ),
-    [handleThemePress, look.accent],
+    [handleThemePress, look.accent, sections],
   );
 
   return (
-    <Screen
+    <CollapsibleScreen
       accent={look.accent}
+      compactTitle={subjectName}
+      compactDetail={<SubjectProgress percent={subjectPercent} />}
       hero={
         <SubjectHero look={look} title={subjectName} percent={subjectPercent} />
       }
     >
       {isLoading || (isFetching && !data) ? (
-        <ListSkeleton rows={6} rowHeight={78} />
+        <HeroFill>
+          <ListSkeleton rows={6} rowHeight={78} />
+        </HeroFill>
       ) : isError && !data ? (
-        <ErrorData refetch={refetch} />
+        <HeroFill>
+          <ErrorData refetch={refetch} />
+        </HeroFill>
       ) : (
-        <SectionList
+        <HeroSectionList
           sections={sections}
           keyExtractor={getStatisticsThemeKey}
           renderSectionHeader={renderSectionHeader}
           renderItem={renderItem}
           stickySectionHeadersEnabled={false}
           initialNumToRender={8}
-          maxToRenderPerBatch={8}
+          maxToRenderPerBatch={4}
           updateCellsBatchingPeriod={50}
-          windowSize={5}
+          // Subjects have under a hundred light rows. They are all prepared in
+          // small batches while the screen is idle, so a fling mounts nothing.
+          windowSize={41}
           contentContainerStyle={contentStyle}
-          showsVerticalScrollIndicator={false}
+          ListEmptyComponent={
+            <EmptyState
+              art="test"
+              title={isMockSubject ? "Mock testlar yo‘q" : "Testlar yo‘q"}
+              description="Testlar qo‘shilishi bilan natijalaringiz shu yerda ko‘rinadi."
+            />
+          }
           refreshControl={
             <RefreshControl
               refreshing={isRefetching}
@@ -124,7 +162,7 @@ export default function StatistikaSubjectScreen({ navigation, route }: Props) {
         visible={noTestResult}
         onClose={() => setNoTestResult(false)}
       />
-    </Screen>
+    </CollapsibleScreen>
   );
 }
 

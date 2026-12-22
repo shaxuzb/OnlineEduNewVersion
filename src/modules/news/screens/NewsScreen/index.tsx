@@ -30,10 +30,6 @@ export default function NewsScreen({ navigation }: Props) {
     [],
   );
 
-  useEffect(() => {
-    navigation.setOptions({ freezeOnBlur: true });
-  }, [navigation]);
-
   return (
     <Screen
       title="Yangiliklar"

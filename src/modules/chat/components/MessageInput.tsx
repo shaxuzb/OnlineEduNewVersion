@@ -1,13 +1,16 @@
 import React, { FC, memo, useRef } from "react";
 import { Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
-import LinearGradient from "react-native-linear-gradient";
+import GradientSurface from "@/src/components/ui/GradientSurface";
 import Icon from "@/src/components/ui/Icon";
 import { font, s, usePalette } from "@/src/theme";
+import { liteShadow } from "@/src/utils/devicePerformance";
 
 interface MessageInputProps {
   message: string;
   handleChangeInput: (text: string) => void;
   sendMessage: () => void;
+  /** Links the field to the keyboard gesture area of the chat. */
+  nativeID?: string;
 }
 
 /** Rounded field with the send button inside it. */
@@ -15,6 +18,7 @@ const MessageInput: FC<MessageInputProps> = ({
   handleChangeInput,
   message,
   sendMessage,
+  nativeID,
 }) => {
   const palette = usePalette();
   const inputRef = useRef<TextInput>(null);
@@ -34,12 +38,13 @@ const MessageInput: FC<MessageInputProps> = ({
         styles.bar,
         {
           backgroundColor: palette.field,
-          boxShadow: `0px 10px 24px 0px ${palette.shadow}`,
+          boxShadow: liteShadow(`0px 10px 24px 0px ${palette.shadow}`),
         },
       ]}
     >
       <TextInput
         ref={inputRef}
+        nativeID={nativeID}
         style={[styles.input, { color: palette.text }]}
         placeholder="Xabar yozing…"
         placeholderTextColor={palette.placeholder}
@@ -65,15 +70,14 @@ const MessageInput: FC<MessageInputProps> = ({
           pressed && styles.pressed,
         ]}
       >
-        <LinearGradient
+        <GradientSurface
           colors={palette.buttons.primary.gradient}
-          style={[
-            styles.send,
-            { boxShadow: `0px 6px 12px 0px ${palette.buttons.primary.glow}` },
-          ]}
+          radius={s(23)}
+          shadow={`0px 6px 12px 0px ${palette.buttons.primary.glow}`}
+          contentStyle={styles.send}
         >
           <Icon name="send" size={21} color="#FFFFFF" />
-        </LinearGradient>
+        </GradientSurface>
       </Pressable>
     </View>
   );

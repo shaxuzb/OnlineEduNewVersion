@@ -105,7 +105,9 @@ const ResultsLayout = ({
   return (
     <Screen
       title={title}
-      onBack={onFinish}
+      // The footer's main button is the only way out, so there is no second
+      // exit in the header.
+      back="none"
       hero={
         <View style={styles.hero}>
           <View style={styles.ring}>

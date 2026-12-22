@@ -13,6 +13,7 @@ jest.mock("expo-file-system", () => ({
   cacheDirectory: "file:///cache/",
   downloadAsync: jest.fn(),
   deleteAsync: jest.fn(() => Promise.resolve()),
+  FileSystemSessionType: { BACKGROUND: 0, FOREGROUND: 1 },
 }));
 
 import React from "react";
@@ -80,6 +81,8 @@ describe("useProtectedPdfSource", () => {
     expect(mockedDownload.mock.calls[0][0]).toBe(PDF_URL);
     expect(mockedDownload.mock.calls[0][2]).toEqual({
       headers: { Authorization: "Bearer stored-token" },
+      // A background session makes iOS start the download late.
+      sessionType: FileSystem.FileSystemSessionType.FOREGROUND,
     });
     expect(state.source?.uri).toBe(mockedDownload.mock.calls[0][1]);
     expect(state.source?.uri).toMatch(/^file:\/\/\/cache\/protected-pdf-/);
@@ -101,6 +104,7 @@ describe("useProtectedPdfSource", () => {
     expect(mockedDownload).toHaveBeenCalledTimes(2);
     expect(mockedDownload.mock.calls[1][2]).toEqual({
       headers: { Authorization: "Bearer fresh-token" },
+      sessionType: FileSystem.FileSystemSessionType.FOREGROUND,
     });
     // The rejected response body must not be left behind as a document.
     expect(mockedDelete).toHaveBeenCalledWith(mockedDownload.mock.calls[0][1], {

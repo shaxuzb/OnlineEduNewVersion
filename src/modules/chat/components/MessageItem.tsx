@@ -1,19 +1,20 @@
 import React, { FC, memo, useMemo } from "react";
 import { StyleSheet, View } from "react-native";
-import LinearGradient from "react-native-linear-gradient";
 import AppText from "@/src/components/ui/AppText";
+import GradientSurface from "@/src/components/ui/GradientSurface";
 import Icon from "@/src/components/ui/Icon";
-import { gloss, s, shadow, usePalette } from "@/src/theme";
+import { dropShadow, gloss, s, usePalette } from "@/src/theme";
 import { ChatMessage } from "@/src/types";
 
 interface MessageItemProps {
   msg: ChatMessage;
+  /** Written by the person looking at the chat. */
+  isOwn: boolean;
 }
 
-/** One chat bubble: blue on the right for the student, white on the left for support. */
-const MessageItem: FC<MessageItemProps> = ({ msg }) => {
+/** One chat bubble: blue on the right for your own, white on the left for the other side. */
+const MessageItem: FC<MessageItemProps> = ({ msg, isOwn: isSent }) => {
   const palette = usePalette();
-  const isSent = msg.senderType === 0;
   const timeStr = useMemo(
     () =>
       msg.createdAt.toLocaleTimeString("uz-UZ", {
@@ -49,20 +50,18 @@ const MessageItem: FC<MessageItemProps> = ({ msg }) => {
   );
 
   return isSent ? (
-    <LinearGradient
+    <GradientSurface
       colors={palette.buttons.primary.gradient}
       start={{ x: 0.3, y: 0 }}
       end={{ x: 0.7, y: 1 }}
-      style={[
-        styles.bubble,
-        styles.sent,
-        {
-          boxShadow: `0px 8px 16px 0px ${palette.buttons.primary.glow}, ${gloss(0.4)}`,
-        },
-      ]}
+      radius={SENT_SHAPE}
+      shadow={`0px 8px 16px 0px ${palette.buttons.primary.glow}`}
+      inset={gloss(0.4)}
+      style={styles.sentOuter}
+      contentStyle={styles.bubblePadding}
     >
       {content}
-    </LinearGradient>
+    </GradientSurface>
   ) : (
     <View
       style={[
@@ -70,7 +69,7 @@ const MessageItem: FC<MessageItemProps> = ({ msg }) => {
         styles.received,
         {
           backgroundColor: palette.card,
-          boxShadow: shadow(palette.shadow, 8, 18),
+          ...dropShadow(palette.shadow, 8, 18),
         },
       ]}
     >
@@ -78,6 +77,8 @@ const MessageItem: FC<MessageItemProps> = ({ msg }) => {
     </View>
   );
 };
+
+const SENT_SHAPE = { borderRadius: s(24), borderBottomRightRadius: s(8) };
 
 const styles = StyleSheet.create({
   bubble: {
@@ -88,7 +89,12 @@ const styles = StyleSheet.create({
     borderRadius: s(24),
     marginVertical: s(6),
   },
-  sent: { alignSelf: "flex-end", borderBottomRightRadius: s(8) },
+  sentOuter: { maxWidth: "78%", marginVertical: s(6), alignSelf: "flex-end" },
+  bubblePadding: {
+    paddingTop: s(12),
+    paddingBottom: s(9),
+    paddingHorizontal: s(16),
+  },
   received: { alignSelf: "flex-start", borderBottomLeftRadius: s(8) },
   footer: {
     flexDirection: "row",
@@ -103,7 +109,7 @@ const areEqual = (prev: MessageItemProps, next: MessageItemProps) =>
   prev.msg.id === next.msg.id &&
   prev.msg.text === next.msg.text &&
   prev.msg.isRead === next.msg.isRead &&
-  prev.msg.senderType === next.msg.senderType &&
+  prev.isOwn === next.isOwn &&
   prev.msg.createdAt?.getTime?.() === next.msg.createdAt?.getTime?.();
 
 export default memo(MessageItem, areEqual);

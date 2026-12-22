@@ -17,6 +17,7 @@ import { useGeo } from "@/src/hooks/useGeo";
 import { usePaymentNotificationCount } from "@/src/hooks/usePaymentNotificationCount";
 import { useSession } from "@/src/hooks/useSession";
 import EmptyScreen from "./EmptyScreen";
+import { FREEZE_ON_BLUR } from "./freezeOnBlur";
 import { savedScreens } from "@/src/modules/saved";
 import { statisticsScreens } from "@/src/modules/statistics";
 import { CoursesStackNavigator } from "./CoursesStackNavigator";
@@ -46,7 +47,7 @@ const renderTabBar = (props: BottomTabBarProps) => (
 const SCREEN_OPTIONS: BottomTabNavigationOptions = {
   headerShown: false,
   lazy: true,
-  freezeOnBlur: true,
+  freezeOnBlur: FREEZE_ON_BLUR,
 };
 
 const SAVE_OPTIONS: BottomTabNavigationOptions = {
@@ -57,7 +58,7 @@ const SAVE_OPTIONS: BottomTabNavigationOptions = {
 const MainTabNavigator = React.memo(() => {
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { isSuperAdmin } = useSession();
+  const { isSuperAdmin, isAdmin } = useSession();
   const { plan } = useAuth();
   const { countryCode } = useGeo();
   const { data: unreadState } = useChatUnread();
@@ -123,9 +124,9 @@ const MainTabNavigator = React.memo(() => {
   const handleChatTabPress = useCallback(
     (event: TabPressEvent) => {
       event.preventDefault();
-      navigation.navigate("Chat");
+      navigation.navigate(isAdmin ? "AdminChats" : "Chat");
     },
-    [navigation],
+    [isAdmin, navigation],
   );
 
   const chatOptions = useMemo<BottomTabNavigationOptions>(

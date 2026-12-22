@@ -68,7 +68,12 @@ const downloadWithToken = async (path: string, token: string) => {
   const fileUri = createCacheFileUri();
 
   try {
-    const result = await FileSystem.downloadAsync(uri, fileUri, { headers });
+    const result = await FileSystem.downloadAsync(uri, fileUri, {
+      headers,
+      // The iOS default is a background session, which the system schedules
+      // whenever it likes: a notes PDF could take many seconds to start.
+      sessionType: FileSystem.FileSystemSessionType.FOREGROUND,
+    });
     return { status: result.status, fileUri };
   } catch (error) {
     discardFile(fileUri);

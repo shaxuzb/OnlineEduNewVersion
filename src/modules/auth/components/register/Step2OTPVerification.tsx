@@ -162,7 +162,7 @@ export const ResendLine = ({
       accessibilityLiveRegion="polite"
     >
       {"Qayta yuborish: "}
-      <AppText size={15.5} weight="bold" color="primary">
+      <AppText size={15.5} weight="bold" color="link">
         {label}
       </AppText>
     </AppText>

@@ -1,15 +1,18 @@
 import React, { memo, ReactNode } from "react";
 import { Modal, ScrollView, StyleSheet, View } from "react-native";
-import LinearGradient from "react-native-linear-gradient";
+import LinearGradient from "@/src/components/ui/LinearGradient";
 import { IllustrationName, s, usePalette } from "@/src/theme";
 import Appear from "../ui/Appear";
 import AppText from "../ui/AppText";
 import Art from "../ui/Art";
+import { liteShadow } from "@/src/utils/devicePerformance";
 
 type DialogProps = {
   visible?: boolean;
   /** Android back button. */
   onRequestClose: () => void;
+  /** iOS: called once the dialog has finished closing. */
+  onDismiss?: () => void;
   art: IllustrationName;
   title: string;
   description?: string;
@@ -21,6 +24,7 @@ type DialogProps = {
 const Dialog = ({
   visible = true,
   onRequestClose,
+  onDismiss,
   art,
   title,
   description,
@@ -36,6 +40,7 @@ const Dialog = ({
       navigationBarTranslucent
       animationType="fade"
       onRequestClose={onRequestClose}
+      onDismiss={onDismiss}
     >
       <View style={[styles.overlay, { backgroundColor: palette.overlay }]}>
         <Appear style={styles.host}>
@@ -90,7 +95,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: s(20),
     paddingTop: s(12),
     paddingBottom: s(20),
-    boxShadow: "0px 30px 60px 0px rgba(6, 18, 80, 0.4)",
+    boxShadow: liteShadow("0px 30px 60px 0px rgba(6, 18, 80, 0.4)"),
   },
   description: { flexGrow: 0, maxHeight: s(200), marginTop: s(4) },
   actions: { alignSelf: "stretch", gap: s(11), marginTop: s(18) },

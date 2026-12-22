@@ -13,6 +13,7 @@ import Card from "@/src/components/ui/Card";
 import KeyValue from "@/src/components/ui/KeyValue";
 import { PurchaseStackParamList } from "@/src/navigation/purchaseTypes";
 import { getApiStatus } from "@/src/services/api/apiError";
+import { formatPrice as groupDigits } from "@/src/utils";
 import { s, usePalette } from "@/src/theme";
 import CardPreview from "../../components/CardPreview";
 import CreditCardInput from "../../components/CreditCardInput";
@@ -39,7 +40,7 @@ const ValidationScheme = Yup.object().shape({
 
 type Props = NativeStackScreenProps<PurchaseStackParamList, "CreditCardScreen">;
 
-const formatPrice = (price: number) => `${price.toLocaleString("uz-UZ")} so‘m`;
+const formatPrice = (price: number) => `${groupDigits(price)} so‘m`;
 
 export default function CreditCardScreen({ navigation, route }: Props) {
   const palette = usePalette();

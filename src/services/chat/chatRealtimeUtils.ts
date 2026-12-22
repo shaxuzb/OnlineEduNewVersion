@@ -84,6 +84,8 @@ export const mergeIncomingMessage = (
 
 export interface IncomingChatMessage {
   threadId: number | string;
+  /** The student of the thread, when the server names them. */
+  userId?: number;
   message: ChatMessage;
 }
 
@@ -114,6 +116,12 @@ export const normalizeIncomingMessage = (
   const id = toMessageId(
     rawMessage.id ?? rawMessage.messageId ?? rawMessage.messageID,
   );
+  const userId = toMessageId(
+    rawMessage.userId ??
+      rawMessage.userID ??
+      eventPayload.userId ??
+      eventPayload.userID,
+  );
   const text = rawMessage.text ?? rawMessage.content ?? rawMessage.messageText;
   const senderType = toSenderType(rawMessage.senderType);
   const createdAt =
@@ -137,6 +145,7 @@ export const normalizeIncomingMessage = (
 
   return {
     threadId,
+    ...(userId === null ? {} : { userId }),
     message: {
       id,
       text,

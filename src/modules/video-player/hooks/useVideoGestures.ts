@@ -21,7 +21,7 @@ const clamp = (value: number, min: number, max: number) => {
  * finger moves the zoomed picture. All of it runs on the UI thread.
  */
 export const useVideoGestures = (
-  onTap: () => void,
+  onTap: (side: SkipSide) => void,
   onDoubleTap: (side: SkipSide) => void,
 ) => {
   const width = useSharedValue(0);
@@ -56,8 +56,9 @@ export const useVideoGestures = (
 
     const tap = Gesture.Tap()
       .maxDuration(250)
-      .onEnd((_event, success) => {
-        if (success) runOnJS(onTap)();
+      .onEnd((event, success) => {
+        if (!success) return;
+        runOnJS(onTap)(event.x < width.value / 2 ? "left" : "right");
       });
     const doubleTap = Gesture.Tap()
       .numberOfTaps(2)

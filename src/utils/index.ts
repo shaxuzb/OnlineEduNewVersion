@@ -104,6 +104,13 @@ export function numberSpacing(item: number) {
     : 0;
 }
 
+/**
+ * "99 000". `toLocaleString` builds a formatter on every call, which takes
+ * several milliseconds on iOS, so grouping is done by hand.
+ */
+export const formatPrice = (price?: number | null): string =>
+  String(Math.round(price ?? 0)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00A0");
+
 export const formatDateTime = (isoString: string) => {
   if (!isoString) return "";
 

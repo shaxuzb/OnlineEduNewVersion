@@ -1,18 +1,18 @@
 import Constants from "expo-constants";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { ScrollView, StyleSheet } from "react-native";
-import MathView from "react-native-math-view";
 import Toast from "react-native-toast-message";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Screen } from "@/src/components/layout";
 import Button from "@/src/components/ui/Button";
 import { useQuizResults, useThemeTest } from "@/src/hooks/useQuiz";
 import { RootStackParamList } from "@/src/navigation/rootTypes";
-import { GUTTER, s, usePalette } from "@/src/theme";
+import { GUTTER, s } from "@/src/theme";
 import HeaderPill from "../../components/HeaderPill";
 import type { CellTone, GridCell } from "@/src/components/results";
 import { QuizErrorState } from "../../components/QuizErrorState";
 import { QuizLoadingState } from "../../components/QuizLoadingState";
+import MathAnswer from "../../components/MathAnswer";
 import AnswerCards from "../../components/solution/AnswerCards";
 import { ImageViewer } from "../../components/solution/ImageViewer";
 import QuestionGridCard from "../../components/solution/QuestionGridCard";
@@ -34,7 +34,6 @@ export default function SolutionScreenSertificate({
   route,
 }: Props) {
   const { themeId, userId, testId, mavzu, resultId } = route.params;
-  const palette = usePalette();
   const title = mavzu ?? DEFAULT_TITLE;
   const {
     data: quizResults,
@@ -188,19 +187,14 @@ export default function SolutionScreenSertificate({
         </SolutionWork>
         <AnswerCards
           correct={
-            <MathView
+            <MathAnswer
               math={currentAnswer?.correctAnswer ?? ""}
-              color={palette.text}
-              style={styles.math}
+              maxHeight={s(40)}
             />
           }
           mine={
             selected ? (
-              <MathView
-                math={selected}
-                color={palette.text}
-                style={styles.math}
-              />
+              <MathAnswer math={selected} maxHeight={s(40)} />
             ) : (
               "Bo‘sh"
             )
@@ -231,5 +225,4 @@ const styles = StyleSheet.create({
     paddingBottom: s(20),
     paddingHorizontal: GUTTER,
   },
-  math: { maxHeight: s(40) },
 });

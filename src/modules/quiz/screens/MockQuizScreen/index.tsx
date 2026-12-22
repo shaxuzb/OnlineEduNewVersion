@@ -1,5 +1,5 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Button from "@/src/components/ui/Button";
 import type { RootStackParamList } from "@/src/navigation/rootTypes";
@@ -42,10 +42,6 @@ export default function MockQuizScreen({ navigation, route }: Props) {
       [],
     [testData, showTestIndex],
   );
-
-  useEffect(() => {
-    navigation.setOptions({ freezeOnBlur: true });
-  }, [navigation]);
 
   if (isLoading) return <QuizLoadingState title={mockTestName} />;
   if (error || !testData) {

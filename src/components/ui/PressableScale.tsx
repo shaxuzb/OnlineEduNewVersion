@@ -1,15 +1,24 @@
 import React, { memo, useCallback } from "react";
-import { Pressable, PressableProps, StyleProp, ViewStyle } from "react-native";
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-} from "react-native-reanimated";
+import {
+  Animated,
+  Pressable,
+  PressableProps,
+  StyleProp,
+  useAnimatedValue,
+  ViewStyle,
+} from "react-native";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 const PRESSED_SCALE = 0.97;
-const SPRING = { damping: 18, stiffness: 320, mass: 0.6 } as const;
+const SPRING = {
+  damping: 18,
+  stiffness: 320,
+  mass: 0.6,
+  useNativeDriver: true,
+} as const;
+/** A finger that starts to scroll within this time presses nothing. */
+const PRESS_DELAY_MS = 50;
 
 type PressableScaleProps = Omit<PressableProps, "style"> & {
   style?: StyleProp<ViewStyle>;
@@ -18,8 +27,9 @@ type PressableScaleProps = Omit<PressableProps, "style"> & {
 };
 
 /**
- * Pressable that shrinks slightly while held. The animation runs on the UI
- * thread, so it stays smooth even while JS is busy.
+ * Pressable that shrinks slightly while held. The native driver runs the
+ * animation, so it stays smooth even while JS is busy and, unlike Reanimated 3,
+ * does not commit the whole tree on each frame.
  */
 const PressableScale = ({
   style,
@@ -29,15 +39,11 @@ const PressableScale = ({
   children,
   ...rest
 }: PressableScaleProps) => {
-  const scale = useSharedValue(1);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }));
+  const scale = useAnimatedValue(1);
 
   const handlePressIn = useCallback<NonNullable<PressableProps["onPressIn"]>>(
     (event) => {
-      scale.value = withSpring(pressedScale, SPRING);
+      Animated.spring(scale, { toValue: pressedScale, ...SPRING }).start();
       onPressIn?.(event);
     },
     [onPressIn, pressedScale, scale],
@@ -45,7 +51,7 @@ const PressableScale = ({
 
   const handlePressOut = useCallback<NonNullable<PressableProps["onPressOut"]>>(
     (event) => {
-      scale.value = withSpring(1, SPRING);
+      Animated.spring(scale, { toValue: 1, ...SPRING }).start();
       onPressOut?.(event);
     },
     [onPressOut, scale],
@@ -53,10 +59,11 @@ const PressableScale = ({
 
   return (
     <AnimatedPressable
+      unstable_pressDelay={PRESS_DELAY_MS}
       {...rest}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
-      style={[style, animatedStyle]}
+      style={[style, { transform: [{ scale }] }]}
     >
       {children}
     </AnimatedPressable>

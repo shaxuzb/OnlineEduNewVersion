@@ -1,13 +1,22 @@
 import React, { useCallback, useMemo } from "react";
-import { Platform, SectionList, StyleSheet, View } from "react-native";
+import { StyleSheet } from "react-native";
 import { CompositeScreenProps } from "@react-navigation/native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { alertService } from "@/src/components/alert/alertService";
 import EmptyData from "@/src/components/feedback/EmptyData";
 import ErrorData from "@/src/components/feedback/ErrorData";
-import { Screen, useSheetContentStyle } from "@/src/components/layout";
+import {
+  CollapsibleScreen,
+  HeroFill,
+  HeroSectionList,
+  useSheetContentStyle,
+} from "@/src/components/layout";
 import { modalService } from "@/src/components/modals/modalService";
-import { LessonRow, SubjectHero } from "@/src/components/subject";
+import {
+  LessonRow,
+  SubjectHero,
+  SubjectProgress,
+} from "@/src/components/subject";
 import Appear from "@/src/components/ui/Appear";
 import AppText from "@/src/components/ui/AppText";
 import GlassButton from "@/src/components/ui/GlassButton";
@@ -139,8 +148,20 @@ export default function SubjectScreen({ navigation, route }: Props) {
   );
 
   const renderItem = useCallback(
-    ({ item, index }: { item: SubjectListItem; index: number }) => (
-      <Appear index={index} style={styles.item}>
+    ({
+      item,
+      index,
+      section,
+    }: {
+      item: SubjectListItem;
+      index: number;
+      section: SubjectSection;
+    }) => (
+      // Later chapters mount while the list flies, so they skip the entrance.
+      <Appear
+        index={section === sections[0] ? index : Infinity}
+        style={styles.item}
+      >
         {isMockTestChapter(item) ? (
           <MockTestCard
             chapter={item}
@@ -163,40 +184,60 @@ export default function SubjectScreen({ navigation, route }: Props) {
         )}
       </Appear>
     ),
-    [handleMockTestPress, handleThemePress, isCertificate, look.accent],
+    [
+      handleMockTestPress,
+      handleThemePress,
+      isCertificate,
+      look.accent,
+      sections,
+    ],
   );
 
   let content: React.ReactNode;
-  if (isLoading) content = <ListSkeleton />;
-  else if (isError) content = <ErrorData refetch={refetch} />;
-  else if (sections.length === 0) {
+  if (isLoading) {
     content = (
-      <EmptyData
-        title="Darslar hali qo‘shilmagan"
-        description="Bu bo‘limga mavzular qo‘shilishi bilan shu yerda ko‘rinadi."
-      />
+      <HeroFill>
+        <ListSkeleton />
+      </HeroFill>
+    );
+  } else if (isError) {
+    content = (
+      <HeroFill>
+        <ErrorData refetch={refetch} />
+      </HeroFill>
+    );
+  } else if (sections.length === 0) {
+    content = (
+      <HeroFill>
+        <EmptyData
+          title="Darslar hali qo‘shilmagan"
+          description="Bu bo‘limga mavzular qo‘shilishi bilan shu yerda ko‘rinadi."
+        />
+      </HeroFill>
     );
   } else {
     content = (
-      <SectionList
+      <HeroSectionList
         sections={sections}
         keyExtractor={keyExtractor}
         renderSectionHeader={renderSectionHeader}
         renderItem={renderItem}
         stickySectionHeadersEnabled={false}
-        showsVerticalScrollIndicator={false}
         initialNumToRender={10}
-        maxToRenderPerBatch={10}
-        windowSize={5}
-        removeClippedSubviews={Platform.OS === "android"}
+        maxToRenderPerBatch={4}
+        // Subjects have under a hundred light rows. They are all prepared in
+        // small batches while the screen is idle, so a fling mounts nothing.
+        windowSize={41}
         contentContainerStyle={contentStyle}
       />
     );
   }
 
   return (
-    <Screen
+    <CollapsibleScreen
       accent={look.accent}
+      compactTitle={subjectName}
+      compactDetail={<SubjectProgress percent={percent} />}
       right={
         <GlassButton
           icon="bookmark"
@@ -207,13 +248,12 @@ export default function SubjectScreen({ navigation, route }: Props) {
       }
       hero={<SubjectHero look={look} title={subjectName} percent={percent} />}
     >
-      <View style={styles.body}>{content}</View>
-    </Screen>
+      {content}
+    </CollapsibleScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  body: { flex: 1 },
   sectionTitle: { marginHorizontal: s(4), marginBottom: s(12) },
   item: { marginBottom: s(11) },
 });

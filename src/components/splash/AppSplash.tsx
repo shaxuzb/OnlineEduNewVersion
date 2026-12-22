@@ -7,7 +7,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import LinearGradient from "react-native-linear-gradient";
+import LinearGradient from "@/src/components/ui/LinearGradient";
 import Animated, {
   interpolate,
   useAnimatedStyle,
@@ -17,7 +17,7 @@ import Appear from "../ui/Appear";
 import {
   LOADER_DELAY_MS,
   LOGO_RATIO,
-  NATIVE_LOGO_WIDTH,
+  LOGO_START_SCALE,
   nativeSplashColor,
 } from "./constants";
 import SplashDecor from "./SplashDecor";
@@ -30,8 +30,10 @@ type AppSplashProps = {
 };
 
 /**
- * Takes over from the native splash. Its first frame matches the native one
- * (same color, same logo in the same place), so the change is not visible.
+ * Takes over from the native splash. The native splash is only the brand
+ * color (some Android launchers, MIUI among them, draw a native logo as a
+ * small square), so the first frame here is that same color and the logo
+ * fades and grows in on top of it.
  */
 const AppSplash = ({ isReady, onFinish }: AppSplashProps) => {
   const palette = usePalette();
@@ -46,7 +48,6 @@ const AppSplash = ({ isReady, onFinish }: AppSplashProps) => {
   );
 
   const logoWidth = Math.min(s(250), width - s(56));
-  const startScale = NATIVE_LOGO_WIDTH / logoWidth;
 
   const containerStyle = useAnimatedStyle(() => ({ opacity: 1 - exit.value }));
   const backgroundStyle = useAnimatedStyle(() => ({
@@ -57,12 +58,12 @@ const AppSplash = ({ isReady, onFinish }: AppSplashProps) => {
     opacity: Math.max(0, 1 - exit.value * 2.5),
     transform: [{ scale: 1 + exit.value * 0.12 }],
   }));
-  const logoStyle = useAnimatedStyle(
-    () => ({
-      transform: [{ scale: interpolate(intro.value, [0, 1], [startScale, 1]) }],
-    }),
-    [startScale],
-  );
+  const logoStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(intro.value, [0, 0.6], [0, 1], "clamp"),
+    transform: [
+      { scale: interpolate(intro.value, [0, 1], [LOGO_START_SCALE, 1]) },
+    ],
+  }));
 
   return (
     <Animated.View

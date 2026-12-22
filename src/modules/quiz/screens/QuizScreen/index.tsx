@@ -1,6 +1,6 @@
 import { useFocusEffect } from "@react-navigation/native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Screen } from "@/src/components/layout";
 import { modalService } from "@/src/components/modals/modalService";
@@ -59,10 +59,6 @@ export default function QuizScreen({ navigation, route }: Props) {
   const setScreenProtectionEnabled = useScreenProtection({
     afterInteractions: true,
   });
-
-  useEffect(() => {
-    navigation.setOptions({ freezeOnBlur: true });
-  }, [navigation]);
 
   useFocusEffect(
     useCallback(() => {

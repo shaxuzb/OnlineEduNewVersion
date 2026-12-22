@@ -1,15 +1,17 @@
 import type { ColorSchemeName } from "react-native";
 
 /**
- * These three describe the native splash and must match the
- * `expo-splash-screen` plugin in app.json and android/app/src/main/res.
+ * The native splash is only a color (its image is transparent). These two
+ * must match the `expo-splash-screen` plugin in app.json and
+ * the colors.xml files under android/app/src/main/res.
  */
-export const NATIVE_LOGO_WIDTH = 180;
 const NATIVE_COLOR_LIGHT = "#1B5AEB";
 const NATIVE_COLOR_DARK = "#173B98";
 
 /** Height of the logo art for a width of 1. */
 export const LOGO_RATIO = 112 / 720;
+/** The logo grows from this scale while it fades in. */
+export const LOGO_START_SCALE = 0.86;
 
 /** The native splash fades over an identical frame, then motion starts. */
 export const NATIVE_FADE_MS = 120;

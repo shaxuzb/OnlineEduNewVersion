@@ -1,10 +1,14 @@
 import { useNavigation } from "@react-navigation/native";
 import React, { memo, useCallback, useMemo, useState } from "react";
-import { Linking, ScrollView, StyleSheet, View } from "react-native";
-import LinearGradient from "react-native-linear-gradient";
+import { Linking, StyleSheet, View } from "react-native";
+import GradientSurface from "@/src/components/ui/GradientSurface";
 import { alertService } from "@/src/components/alert/alertService";
 import Dialog from "@/src/components/dialog/Dialog";
-import { Screen, useSheetContentStyle } from "@/src/components/layout";
+import {
+  CollapsibleScreen,
+  HeroScrollView,
+  useSheetContentStyle,
+} from "@/src/components/layout";
 import AppText from "@/src/components/ui/AppText";
 import Appear from "@/src/components/ui/Appear";
 import Art from "@/src/components/ui/Art";
@@ -19,7 +23,7 @@ import { useTheme } from "@/src/context/ThemeContext";
 import { useGeo } from "@/src/hooks/useGeo";
 import { useSession } from "@/src/hooks/useSession";
 import { gloss, s, usePalette } from "@/src/theme";
-import Avatar from "../../components/Avatar";
+import Avatar from "@/src/components/ui/Avatar";
 import MenuRow from "../../components/MenuRow";
 
 const TELEGRAM_URL = "https://t.me/bobomurod_math";
@@ -38,9 +42,9 @@ const formatDate = (value: string) => {
 function ProfileScreen() {
   const navigation = useNavigation<any>();
   const palette = usePalette();
-  const { themeMode, setThemeMode } = useTheme();
+  const { isDark, setThemeMode } = useTheme();
   const { user, plan, logout } = useAuth();
-  const { isSuperAdmin } = useSession();
+  const { isSuperAdmin, isAdmin } = useSession();
   const { countryCode } = useGeo();
   const [isContactOpen, setIsContactOpen] = useState(false);
   const contentStyle = useSheetContentStyle(14);
@@ -79,14 +83,23 @@ function ProfileScreen() {
   const planEnd = useMemo(() => (plan ? formatDate(plan.endAt) : ""), [plan]);
 
   return (
-    <Screen
+    <CollapsibleScreen
       title="Profil"
+      compactTitle={displayName}
+      compactDetail={
+        plan
+          ? `${plan.plan.tier} obuna`
+          : user?.userName
+            ? `@${user.userName}`
+            : undefined
+      }
+      compactLeading={<Avatar name={displayName} size={36} />}
       right={
         <GlassButton
           icon="chat"
           iconSize={20}
           accessibilityLabel="Chat"
-          onPress={() => navigation.navigate("Chat")}
+          onPress={() => navigation.navigate(isAdmin ? "AdminChats" : "Chat")}
         />
       }
       hero={
@@ -115,17 +128,17 @@ function ProfileScreen() {
         </View>
       }
     >
-      <ScrollView
-        contentContainerStyle={contentStyle}
-        showsVerticalScrollIndicator={false}
-      >
+      <HeroScrollView contentContainerStyle={contentStyle}>
         {plan ? (
           <Appear index={0}>
-            <LinearGradient
+            <GradientSurface
               colors={palette.tones.amber.gradient}
               start={{ x: 0.2, y: 0 }}
               end={{ x: 0.8, y: 1 }}
-              style={styles.plan}
+              radius={s(24)}
+              shadow="0px 12px 22px 0px rgba(247, 157, 34, 0.28)"
+              inset={gloss(0.6)}
+              contentStyle={styles.plan}
             >
               <Art name="crown" size={112} style={styles.crown} />
               <AppText size={20} weight="bold" color="#4A2C00">
@@ -136,7 +149,7 @@ function ProfileScreen() {
                   {`${planEnd} gacha faol`}
                 </AppText>
               ) : null}
-            </LinearGradient>
+            </GradientSurface>
           </Appear>
         ) : null}
 
@@ -171,7 +184,7 @@ function ProfileScreen() {
               title="Tungi rejim"
               right={
                 <Toggle
-                  value={themeMode === "dark"}
+                  value={isDark}
                   onValueChange={handleThemeToggle}
                   accessibilityLabel="Tungi rejim"
                 />
@@ -190,7 +203,7 @@ function ProfileScreen() {
             style={styles.logout}
           />
         </Appear>
-      </ScrollView>
+      </HeroScrollView>
 
       <Dialog
         visible={isContactOpen}
@@ -216,7 +229,7 @@ function ProfileScreen() {
           style={styles.close}
         />
       </Dialog>
-    </Screen>
+    </CollapsibleScreen>
   );
 }
 
@@ -229,12 +242,10 @@ const styles = StyleSheet.create({
   ballC: { position: "absolute", right: s(82), top: s(122) },
   plan: {
     height: s(92),
-    borderRadius: s(24),
     overflow: "hidden",
     paddingLeft: s(18),
     justifyContent: "center",
     gap: s(2),
-    boxShadow: `0px 12px 22px 0px rgba(247, 157, 34, 0.28), ${gloss(0.6)}`,
   },
   crown: { position: "absolute", right: s(8), top: -s(8) },
   menu: { paddingVertical: s(2), paddingHorizontal: 0, overflow: "hidden" },

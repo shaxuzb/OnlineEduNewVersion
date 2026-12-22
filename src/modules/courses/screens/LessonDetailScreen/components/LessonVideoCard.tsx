@@ -1,10 +1,11 @@
 import React, { memo } from "react";
 import { StyleSheet, View } from "react-native";
-import LinearGradient from "react-native-linear-gradient";
+import LinearGradient from "@/src/components/ui/LinearGradient";
 import AppText from "@/src/components/ui/AppText";
 import Icon from "@/src/components/ui/Icon";
 import PressableScale from "@/src/components/ui/PressableScale";
 import { s, usePalette } from "@/src/theme";
+import { liteShadow } from "@/src/utils/devicePerformance";
 
 /** Chalk notes on the board behind the play button. */
 const NOTES = [
@@ -80,7 +81,7 @@ const styles = StyleSheet.create({
   host: {
     height: s(204),
     borderRadius: s(24),
-    boxShadow: "0px 14px 26px 0px rgba(12, 31, 87, 0.28)",
+    boxShadow: liteShadow("0px 14px 26px 0px rgba(12, 31, 87, 0.28)"),
   },
   board: {
     flex: 1,

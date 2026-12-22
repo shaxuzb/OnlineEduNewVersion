@@ -1,4 +1,4 @@
-import React, { memo, useEffect, useState } from "react";
+import React, { memo, useEffect, useRef, useState } from "react";
 import { LayoutChangeEvent, Pressable, StyleSheet, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
@@ -6,15 +6,27 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 import AppText from "@/src/components/ui/AppText";
-import { s, usePalette } from "@/src/theme";
+import GradientSurface from "@/src/components/ui/GradientSurface";
+import { gloss, GradientStops, s, usePalette } from "@/src/theme";
+
+type SegmentedTab = {
+  key: string | number;
+  label: string;
+  /** Colors of the thumb and of its text while this tab is chosen. */
+  colors: GradientStops;
+  glow: string;
+  ink: string;
+};
 
 type SegmentedTabsProps = {
-  items: { key: string | number; label: string }[];
+  items: SegmentedTab[];
   selectedIndex: number;
   onSelect: (index: number) => void;
 };
 
-/** Pill tabs; the white thumb springs to the chosen one. */
+const SPRING = { damping: 20, stiffness: 220 };
+
+/** Pill tabs; a thumb in the chosen tab's own color springs to it. */
 const SegmentedTabs = ({
   items,
   selectedIndex,
@@ -23,13 +35,18 @@ const SegmentedTabs = ({
   const palette = usePalette();
   const [width, setWidth] = useState(0);
   const offset = useSharedValue(0);
+  const placedSegmentRef = useRef(0);
   const segment = items.length > 0 ? width / items.length : 0;
+  const selected = items[selectedIndex];
 
   useEffect(() => {
-    offset.value = withSpring(Math.max(selectedIndex, 0) * segment, {
-      damping: 20,
-      stiffness: 220,
-    });
+    const target = Math.max(selectedIndex, 0) * segment;
+    // The first position, or one after a new width, is not a movement.
+    offset.value =
+      placedSegmentRef.current === segment
+        ? withSpring(target, SPRING)
+        : target;
+    placedSegmentRef.current = segment;
   }, [offset, segment, selectedIndex]);
 
   const thumbStyle = useAnimatedStyle(() => ({
@@ -40,18 +57,28 @@ const SegmentedTabs = ({
     <View
       accessibilityRole="tablist"
       onLayout={(event: LayoutChangeEvent) =>
-        setWidth(event.nativeEvent.layout.width - s(8))
+        setWidth(event.nativeEvent.layout.width - PADDING * 2)
       }
-      style={[styles.track, { backgroundColor: palette.inset }]}
+      style={[
+        styles.track,
+        { backgroundColor: palette.inset, borderColor: palette.insetBorder },
+      ]}
     >
-      {segment > 0 ? (
+      {segment > 0 && selected ? (
         <Animated.View
-          style={[
-            styles.thumb,
-            { width: segment, backgroundColor: palette.card },
-            thumbStyle,
-          ]}
-        />
+          pointerEvents="none"
+          style={[styles.thumb, { width: segment }, thumbStyle]}
+        >
+          <GradientSurface
+            colors={selected.colors}
+            start={{ x: 0.2, y: 0 }}
+            end={{ x: 0.8, y: 1 }}
+            radius={THUMB_HEIGHT / 2}
+            shadow={`0px 5px 12px 0px ${selected.glow}`}
+            inset={gloss(0.5)}
+            contentStyle={styles.fill}
+          />
+        </Animated.View>
       ) : null}
       {items.map((item, index) => {
         const active = index === selectedIndex;
@@ -61,13 +88,18 @@ const SegmentedTabs = ({
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
             onPress={() => onSelect(index)}
-            style={styles.tab}
+            style={({ pressed }) => [
+              styles.tab,
+              pressed && !active && styles.pressed,
+            ]}
           >
             <AppText
               size={14.5}
-              weight="bold"
-              color={active ? "heading" : "muted"}
+              weight={active ? "bold" : "semibold"}
+              color={active ? item.ink : "muted"}
               numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
             >
               {item.label}
             </AppText>
@@ -78,28 +110,29 @@ const SegmentedTabs = ({
   );
 };
 
+/** Inner space around the thumb, the border included. */
+const PADDING = s(5);
+const HEIGHT = s(54);
+const THUMB_HEIGHT = HEIGHT - PADDING * 2;
+
 const styles = StyleSheet.create({
   track: {
-    height: s(50),
-    borderRadius: s(25),
-    padding: s(4),
+    height: HEIGHT,
+    borderRadius: HEIGHT / 2,
+    borderWidth: 1,
+    padding: PADDING - 1,
     flexDirection: "row",
-    boxShadow: "inset 0px 2px 4px 0px rgba(37, 74, 190, 0.12)",
   },
-  thumb: {
-    position: "absolute",
-    left: s(4),
-    top: s(4),
-    bottom: s(4),
-    borderRadius: s(21),
-    boxShadow: "0px 5px 12px 0px rgba(37, 74, 190, 0.18)",
-  },
+  // Placed inside the border, so the border width is already counted.
+  thumb: { position: "absolute", left: PADDING - 1, top: PADDING - 1 },
+  fill: { height: THUMB_HEIGHT },
   tab: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: s(4),
+    paddingHorizontal: s(6),
   },
+  pressed: { opacity: 0.6 },
 });
 
 export default memo(SegmentedTabs);

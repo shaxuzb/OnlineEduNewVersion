@@ -1,18 +1,60 @@
 /// <reference types="jest" />
 
 import {
-  buildNotificationsHubUrl,
+  HttpTransportType,
+  HubConnectionBuilder,
+  LogLevel,
+} from "@microsoft/signalr";
+import {
+  createChatRealtimeConnection,
   getChatReconnectDelay,
+  isRealtimeUnauthorized,
   notificationsHubUrl,
   shouldAttemptChatConnection,
   shouldRefreshCurrentPlanOnResume,
   shouldSuspendNotificationsHub,
 } from "./chatRealtimeService";
 
+jest.mock("expo-constants", () => ({
+  __esModule: true,
+  default: { expoConfig: { extra: { API_URL: "https://api.test/" } } },
+}));
+
 describe("chat realtime connection policy", () => {
-  it("keeps the hub URL stable and lets accessTokenFactory own authentication", () => {
-    expect(buildNotificationsHubUrl("stale-token")).toBe(notificationsHubUrl);
-    expect(buildNotificationsHubUrl()).toBe(notificationsHubUrl);
+  it("falls back to long polling and keeps the token out of the URL", () => {
+    const withUrl = jest.spyOn(HubConnectionBuilder.prototype, "withUrl");
+    const logging = jest.spyOn(
+      HubConnectionBuilder.prototype,
+      "configureLogging",
+    );
+    const getToken = async () => "token";
+
+    createChatRealtimeConnection(getToken);
+
+    // Negotiation must stay on: without it SignalR cannot change transport.
+    expect(withUrl).toHaveBeenCalledWith(notificationsHubUrl, {
+      accessTokenFactory: getToken,
+      transport: HttpTransportType.WebSockets | HttpTransportType.LongPolling,
+    });
+    expect(logging).toHaveBeenCalledWith(LogLevel.None);
+    withUrl.mockRestore();
+    logging.mockRestore();
+  });
+
+  it("recognises a refused token, and nothing else, as unauthorized", () => {
+    expect(isRealtimeUnauthorized({ statusCode: 401 })).toBe(true);
+    expect(
+      isRealtimeUnauthorized(
+        new Error(
+          "Failed to complete negotiation with the server: Error: : Status code '401'",
+        ),
+      ),
+    ).toBe(true);
+    expect(isRealtimeUnauthorized(new Error("Status code '502'"))).toBe(false);
+    expect(isRealtimeUnauthorized(new Error("Network request failed"))).toBe(
+      false,
+    );
+    expect(isRealtimeUnauthorized(undefined)).toBe(false);
   });
 
   it("suspends the hub on iOS outside the active app state", () => {

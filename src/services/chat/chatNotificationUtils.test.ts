@@ -26,6 +26,15 @@ describe("chat notification content", () => {
     });
   });
 
+  it("names the student for an admin", () => {
+    const event = { threadId: 1 } as Parameters<
+      typeof getChatNotificationContent
+    >[0];
+    expect(getChatNotificationContent(event, "Ali").title).toBe(
+      "Alidan yangi xabar",
+    );
+  });
+
   it("suppresses notifications while the chat screen is active", () => {
     expect(shouldShowChatNotification(true, "active")).toBe(false);
     expect(shouldShowChatNotification(false, "active")).toBe(true);

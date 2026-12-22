@@ -15,6 +15,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SystemBars } from "react-native-edge-to-edge";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList } from "@/src/navigation/rootTypes";
+import { SCREEN_PROTECTION_ENABLED } from "@/src/hooks/useScreenProtection";
 import VideoPlayerCore from "../../components/VideoPlayerCore";
 
 type Props = NativeStackScreenProps<RootStackParamList, "VideoPlayer">;
@@ -23,6 +24,7 @@ const VideoPlayerScreen = ({ navigation, route }: Props) => {
   const { lessonTitle, videoFileId } = route.params;
 
   useEffect(() => {
+    if (!SCREEN_PROTECTION_ENABLED) return;
     ScreenCapture.preventScreenCaptureAsync().catch(console.warn);
     return () => {
       ScreenCapture.allowScreenCaptureAsync().catch(console.warn);

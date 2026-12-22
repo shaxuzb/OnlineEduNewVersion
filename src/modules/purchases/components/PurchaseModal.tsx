@@ -1,5 +1,11 @@
 import { useNavigation } from "@react-navigation/native";
-import React, { useEffect, useMemo, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Modal, ScrollView, StyleSheet, View } from "react-native";
 import { Screen, useSheetContentStyle } from "@/src/components/layout";
 import { modalService } from "@/src/components/modals/modalService";
@@ -16,14 +22,14 @@ import Icon from "@/src/components/ui/Icon";
 import { useAuth } from "@/src/context/AuthContext";
 import { s, usePalette } from "@/src/theme";
 import { SubscriptionPlanOption } from "@/src/types";
+import { formatPrice } from "@/src/utils";
 import { usePurchase } from "../context/PurchaseContext";
 import { usePurchases } from "../hooks/usePurchases";
 import { useStartPurchase } from "../hooks/useStartPurchase";
+import { getDefaultPlanIndex } from "../utils/defaultPlan";
 import { formatDay, getTierLook } from "../utils/tierLook";
 import PeriodRow from "./PeriodRow";
 import SegmentedTabs from "./SegmentedTabs";
-
-const formatPrice = (price?: number) => price?.toLocaleString("uz-UZ") ?? "0";
 
 /** Full-screen offer opened by `modalService` wherever a premium feature is locked. */
 export const PurchaseModal = () => {
@@ -32,10 +38,10 @@ export const PurchaseModal = () => {
   const navigation = useNavigation<any>();
   const contentStyle = useSheetContentStyle(12);
   const { start, isPending } = useStartPurchase();
-  const { data, isSuccess } = usePurchases();
+  const { data } = usePurchases();
   const { selectedItem, setSelectedItem } = usePurchase();
   const plans = useMemo(() => data ?? [], [data]);
-  const [selectedIndex, setSelectedIndex] = useState(2);
+  const [selectedIndex, setSelectedIndex] = useState(0);
   const [visible, setVisible] = useState(false);
   const selectedPlan = plans[selectedIndex] ?? plans[0];
 
@@ -64,14 +70,25 @@ export const PurchaseModal = () => {
     if (selectedItem) onPressPlan(selectedItem);
   };
 
-  // Premium (the third tier) is offered first.
-  useEffect(() => {
-    if (isSuccess && plans.length > 0) {
-      const index = plans[2] ? 2 : 0;
+  const selectPlan = useCallback(
+    (index: number) => {
       setSelectedIndex(index);
-      setSelectedItem(plans[index].plans[0]);
+      setSelectedItem(plans[index]?.plans[0] ?? null);
+    },
+    [plans, setSelectedItem],
+  );
+
+  // Every opening starts on Premium. A refresh of the plans while the offer is
+  // open keeps the tier the user has chosen.
+  const hasPreselectedRef = useRef(false);
+  useEffect(() => {
+    if (!visible) {
+      hasPreselectedRef.current = false;
+    } else if (!hasPreselectedRef.current && plans.length > 0) {
+      hasPreselectedRef.current = true;
+      selectPlan(getDefaultPlanIndex(plans));
     }
-  }, [isSuccess, plans, setSelectedItem]);
+  }, [plans, selectPlan, visible]);
 
   useEffect(() => {
     modalService.subscribe(setVisible);
@@ -134,12 +151,23 @@ export const PurchaseModal = () => {
           showsVerticalScrollIndicator={false}
         >
           <SegmentedTabs
-            items={plans.map((item) => ({ key: item.id, label: item.name }))}
+            items={plans.map((item) => {
+              const { tone, ink } = getTierLook(item.code);
+              // The dark theme's amber is too deep for the dark text on it.
+              const { gradient, glow } =
+                tone === "amber"
+                  ? palette.buttons.premium
+                  : palette.tones[tone];
+              return {
+                key: item.id,
+                label: item.name,
+                colors: gradient,
+                glow,
+                ink,
+              };
+            })}
             selectedIndex={selectedIndex}
-            onSelect={(index) => {
-              setSelectedIndex(index);
-              setSelectedItem(plans[index].plans[0]);
-            }}
+            onSelect={selectPlan}
           />
 
           {isActive ? (

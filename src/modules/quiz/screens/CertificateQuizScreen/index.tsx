@@ -1,11 +1,5 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Button from "@/src/components/ui/Button";
 import type { RootStackParamList } from "@/src/navigation/rootTypes";
@@ -63,10 +57,6 @@ export default function CertificateQuizScreen({ navigation, route }: Props) {
     () => groupBySubTest(testData?.answerKeys ?? []),
     [testData],
   );
-
-  useEffect(() => {
-    navigation.setOptions({ freezeOnBlur: true });
-  }, [navigation]);
 
   if (isLoading) return <QuizLoadingState title={mavzu} />;
   if (error || !testData) {

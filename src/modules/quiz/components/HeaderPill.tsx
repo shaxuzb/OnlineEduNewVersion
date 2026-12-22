@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 import AppText from "@/src/components/ui/AppText";
 import Icon, { IconName } from "@/src/components/ui/Icon";
 import { s } from "@/src/theme";
+import { liteShadow } from "@/src/utils/devicePerformance";
 
 const BLUE = "#1F5CF5";
 
@@ -45,7 +46,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: s(6),
     backgroundColor: "#FFFFFF",
-    boxShadow: "0px 6px 14px 0px rgba(8, 32, 140, 0.25)",
+    boxShadow: liteShadow("0px 6px 14px 0px rgba(8, 32, 140, 0.25)"),
   },
   withIcon: { paddingLeft: s(9) },
   label: { fontVariant: ["tabular-nums"] },

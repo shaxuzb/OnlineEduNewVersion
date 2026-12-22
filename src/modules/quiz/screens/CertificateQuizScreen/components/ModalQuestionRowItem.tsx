@@ -1,8 +1,8 @@
 import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import MathView from "react-native-math-view";
 import AppText from "@/src/components/ui/AppText";
 import { s, usePalette } from "@/src/theme";
+import MathAnswer from "../../../components/MathAnswer";
 import AnswerRow, {
   ANSWER_ROW_GAP,
   ANSWER_ROW_HEIGHT,
@@ -130,11 +130,7 @@ export const ModalQuestionRowItem = React.memo(
                   ]}
                 >
                   {partValue ? (
-                    <MathView
-                      math={partValue}
-                      color={palette.text}
-                      style={styles.math}
-                    />
+                    <MathAnswer math={partValue} maxHeight={s(36)} />
                   ) : (
                     <AppText
                       size={14.5}
@@ -189,6 +185,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: s(14),
     justifyContent: "center",
   },
-  math: { maxHeight: s(36) },
   pressed: { opacity: 0.75 },
 });

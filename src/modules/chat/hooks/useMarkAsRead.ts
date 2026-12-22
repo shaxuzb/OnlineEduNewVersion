@@ -1,16 +1,19 @@
 import { MutableRefObject, useCallback, useRef } from "react";
 import { useReadMessage } from "@/src/hooks/useChat";
+import type { ChatReader } from "@/src/services/chat/chatService";
 import { ChatMessage } from "@/src/types";
 
 /**
- * Marks support's messages as read once they are seen, one request at a time
+ * Marks the other side's messages as read once they are seen, one request at a time
  * and only for ids past the last one marked.
  */
 export const useMarkAsRead = (
   userId: number | null | undefined,
+  reader: ChatReader,
   canTrackReadRef: MutableRefObject<boolean>,
 ) => {
-  const readMutation = useReadMessage(Number(userId), "User");
+  const readMutation = useReadMessage(Number(userId), reader);
+  const otherSide = reader === "Admin" ? 0 : 1;
   const markedUpToIdRef = useRef(0);
   const pendingReadUpToIdRef = useRef<number | null>(null);
   const isReadFlushInProgressRef = useRef(false);
@@ -63,12 +66,12 @@ export const useMarkAsRead = (
       if (!canTrackReadRef.current) return;
       viewableItems.forEach(({ item }) => {
         if (!item) return;
-        if (!item.isRead && item.senderType === 1) {
+        if (!item.isRead && item.senderType === otherSide) {
           scheduleMarkAsRead(item.id);
         }
       });
     },
-    [canTrackReadRef, scheduleMarkAsRead],
+    [canTrackReadRef, otherSide, scheduleMarkAsRead],
   );
 
   return onViewableItemsChanged;

@@ -1,6 +1,6 @@
 import React, { memo, useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import LinearGradient from "react-native-linear-gradient";
+import LinearGradient from "@/src/components/ui/LinearGradient";
 import AppText from "@/src/components/ui/AppText";
 import { s, usePalette } from "@/src/theme";
 

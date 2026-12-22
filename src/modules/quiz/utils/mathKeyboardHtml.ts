@@ -13,6 +13,17 @@ export type MathKeyboardColors = {
 };
 
 /**
+ * The app already keeps the page above the system bar. Newer Android web views
+ * report the bar to the page as well, and MathLive then adds it once more: the
+ * keyboard moved up and covered the field.
+ */
+const withoutSafeArea = (source: string) =>
+  source.replace(/env\(safe-area-inset-bottom(?:,\s*0)?\)/g, "0px");
+
+const ENGINE = withoutSafeArea(MATHLIVE_JS);
+const STYLES = withoutSafeArea(MATHLIVE_CSS);
+
+/**
  * The formula field and its keyboard. The engine, styles and fonts are all
  * inside the page: it opens without internet and never changes under us, as
  * the unpinned CDN copy did. The engine starts inside the body, because its
@@ -64,12 +75,12 @@ export const buildMathKeyboardHtml = (c: MathKeyboardColors) => `<!DOCTYPE html>
 </style>
 </head>
 <body>
-<script>${MATHLIVE_JS}</script>
+<script>${ENGINE}</script>
 <math-field id="field" math-virtual-keyboard-policy="manual"></math-field>
 <script>
   (function () {
     var style = document.createElement("style");
-    style.textContent = ${JSON.stringify(MATHLIVE_CSS)};
+    style.textContent = ${JSON.stringify(STYLES)};
     document.head.appendChild(style);
     // Fonts are in the styles above and sounds are off: nothing to download.
     var Field = window.MathfieldElement;
@@ -78,16 +89,49 @@ export const buildMathKeyboardHtml = (c: MathKeyboardColors) => `<!DOCTYPE html>
     var field = document.getElementById("field");
     field.smartFence = true;
 
+    var isOpen = false;
+    var lastValue = "";
+    function sendValue() {
+      var value = field.getValue();
+      if (!isOpen || value === lastValue) return;
+      lastValue = value;
+      post("input", value);
+    }
+    function keepFocus() { if (isOpen && !field.hasFocus()) field.focus(); }
+
     window.openField = function (value) {
+      // A field that still believes it has the focus ignores focus().
+      field.blur();
       field.setValue(value, { silenceNotifications: true });
+      isOpen = true;
+      lastValue = field.getValue();
       field.focus();
       window.mathVirtualKeyboard.show({ animate: false });
       field.executeCommand("moveToMathfieldEnd");
     };
-    window.closeField = function () { field.blur(); };
+    window.closeField = function () { sendValue(); isOpen = false; field.blur(); };
 
-    field.addEventListener("input", function () { post("input", field.getValue()); });
-    field.addEventListener("change", function () { post("input", field.getValue()); });
+    // The keys reach the field as window messages, and it listens to them only
+    // while it has the focus. iOS moves the focus away when a key is tapped, so
+    // the first key worked and the others were lost. Here every key goes
+    // straight to the field, and its own listener never sees the message.
+    window.addEventListener("message", function (event) {
+      var data = event.data;
+      if (!data || data.action !== "execute-command" || !data.command) return;
+      event.stopImmediatePropagation();
+      if (!isOpen) return;
+      field.executeCommand(data.command);
+      sendValue();
+      keepFocus();
+    }, true);
+    // Tapping a key must not take the focus, and the caret, from the field.
+    document.addEventListener("mousedown", function (event) {
+      var target = event.target;
+      if (target && target.closest && target.closest(".ML__keyboard")) event.preventDefault();
+    }, true);
+
+    field.addEventListener("input", sendValue);
+    field.addEventListener("change", sendValue);
     field.addEventListener("keydown", function (event) {
       if (event.key === "Enter") post("enter");
     });

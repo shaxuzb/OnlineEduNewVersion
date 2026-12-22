@@ -13,3 +13,5 @@ export const purchaseScreens = {
 
 export { PurchaseModal } from "./components/PurchaseModal";
 export { PurchaseProvider } from "./context/PurchaseContext";
+export { default as SegmentedTabs } from "./components/SegmentedTabs";
+export { formatDay, getTierLook } from "./utils/tierLook";

@@ -6,8 +6,8 @@ import {
   View,
   ViewStyle,
 } from "react-native";
-import LinearGradient from "react-native-linear-gradient";
-import { ButtonVariant, gloss, s, shadow, usePalette } from "@/src/theme";
+import LinearGradient from "@/src/components/ui/LinearGradient";
+import { ButtonVariant, dropShadow, gloss, s, usePalette } from "@/src/theme";
 import AppText from "./AppText";
 import Icon, { IconName } from "./Icon";
 import PressableScale from "./PressableScale";
@@ -51,7 +51,7 @@ const Button = ({
       style={[
         styles.host,
         isSmall && styles.small,
-        !disabled && { boxShadow: shadow(colors.glow, 9, 18) },
+        !disabled && dropShadow(colors.glow, 9, 18, colors.gradient[1]),
         style,
       ]}
     >

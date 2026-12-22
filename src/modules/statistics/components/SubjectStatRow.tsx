@@ -6,6 +6,7 @@ import Card from "@/src/components/ui/Card";
 import Icon from "@/src/components/ui/Icon";
 import ProgressBar from "@/src/components/ui/ProgressBar";
 import { s, SubjectLook, usePalette } from "@/src/theme";
+import { liteShadow } from "@/src/utils/devicePerformance";
 
 type SubjectStatRowProps = {
   look: SubjectLook;
@@ -76,7 +77,7 @@ const styles = StyleSheet.create({
     paddingRight: s(14),
   },
   badge: {
-    boxShadow: "0px 5px 8px 0px rgba(20, 50, 150, 0.2)",
+    boxShadow: liteShadow("0px 5px 8px 0px rgba(20, 50, 150, 0.2)"),
     borderRadius: s(25),
   },
   body: { flex: 1, gap: s(6) },

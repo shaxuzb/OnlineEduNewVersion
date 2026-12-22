@@ -26,8 +26,16 @@ type ProgressBarProps = {
 };
 
 const STEP_SECONDS = 10;
+/** A slow press is still a tap. */
+const MAX_PRESS_MS = 10000;
 
-/** Time, buffer and position. The thumb follows the finger on the UI thread. */
+/** Taps slightly above or below the thin line count too. */
+const HIT_SLOP = { top: 10, bottom: 10 };
+
+/**
+ * Time, buffer and position. A tap anywhere on the line jumps there; a drag
+ * moves the thumb on the UI thread and jumps on release.
+ */
 const ProgressBar = ({ clock, onSlidingChange, onSeek }: ProgressBarProps) => {
   const { current, duration, buffered } = useSyncExternalStore(
     clock.subscribe,
@@ -38,6 +46,7 @@ const ProgressBar = ({ clock, onSlidingChange, onSeek }: ProgressBarProps) => {
   const width = useSharedValue(0);
   const fraction = useSharedValue(0);
   const isSliding = useSharedValue(false);
+  const isPressed = useSharedValue(false);
   const lastSecond = useSharedValue(-1);
 
   useEffect(() => {
@@ -55,33 +64,66 @@ const ProgressBar = ({ clock, onSlidingChange, onSeek }: ProgressBarProps) => {
     [onSeek, onSlidingChange],
   );
 
-  const gesture = useMemo(
-    () =>
-      Gesture.Pan()
-        .minDistance(0)
-        .enabled(duration > 0)
-        .onStart((event) => {
-          isSliding.value = true;
-          fraction.value = Math.min(1, Math.max(0, event.x / width.value));
-          runOnJS(begin)();
-          runOnJS(setScrubTime)(fraction.value * duration);
-        })
-        .onUpdate((event) => {
-          fraction.value = Math.min(1, Math.max(0, event.x / width.value));
-          // The label changes once a second, not on every frame.
-          const second = Math.floor(fraction.value * duration);
-          if (second !== lastSecond.value) {
-            lastSecond.value = second;
-            runOnJS(setScrubTime)(second);
-          }
-        })
-        .onFinalize((_event, success) => {
-          if (!isSliding.value) return;
-          isSliding.value = false;
-          runOnJS(finish)(fraction.value * duration, success);
-        }),
-    [begin, duration, finish, fraction, isSliding, lastSecond, width],
-  );
+  // iOS starts a pan only after the finger has moved, so a plain touch needs
+  // its own gesture. Whichever wins cancels the other.
+  const gesture = useMemo(() => {
+    const isReady = duration > 0;
+    const follow = (x: number) => {
+      "worklet";
+      if (width.value <= 0) return;
+      fraction.value = Math.min(1, Math.max(0, x / width.value));
+    };
+
+    const tap = Gesture.Tap()
+      .enabled(isReady)
+      .hitSlop(HIT_SLOP)
+      .maxDuration(MAX_PRESS_MS)
+      .onEnd((event, success) => {
+        if (!success) return;
+        follow(event.x);
+        runOnJS(onSeek)(fraction.value * duration);
+      });
+    const pan = Gesture.Pan()
+      .enabled(isReady)
+      .hitSlop(HIT_SLOP)
+      .minDistance(4)
+      .onBegin(() => {
+        isPressed.value = true;
+        runOnJS(begin)();
+      })
+      .onStart((event) => {
+        isSliding.value = true;
+        lastSecond.value = -1;
+        follow(event.x);
+        runOnJS(setScrubTime)(fraction.value * duration);
+      })
+      .onUpdate((event) => {
+        follow(event.x);
+        // The label changes once a second, not on every frame.
+        const second = Math.floor(fraction.value * duration);
+        if (second !== lastSecond.value) {
+          lastSecond.value = second;
+          runOnJS(setScrubTime)(second);
+        }
+      })
+      .onFinalize((_event, success) => {
+        const shouldSeek = isSliding.value && success;
+        isPressed.value = false;
+        isSliding.value = false;
+        runOnJS(finish)(fraction.value * duration, shouldSeek);
+      });
+    return Gesture.Race(pan, tap);
+  }, [
+    begin,
+    duration,
+    finish,
+    fraction,
+    isPressed,
+    isSliding,
+    lastSecond,
+    onSeek,
+    width,
+  ]);
 
   const playedStyle = useAnimatedStyle(() => ({
     width: `${fraction.value * 100}%`,
@@ -89,8 +131,16 @@ const ProgressBar = ({ clock, onSlidingChange, onSeek }: ProgressBarProps) => {
   const thumbStyle = useAnimatedStyle(() => ({
     transform: [
       { translateX: fraction.value * width.value },
-      { scale: withTiming(isSliding.value ? 1.35 : 1, { duration: 120 }) },
+      { scale: withTiming(isPressed.value ? 1.4 : 1, { duration: 120 }) },
     ],
+  }));
+  const trackStyle = useAnimatedStyle(() => ({
+    transform: [
+      { scaleY: withTiming(isPressed.value ? 1.7 : 1, { duration: 120 }) },
+    ],
+  }));
+  const bubbleStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: fraction.value * width.value }],
   }));
   const bufferedPercent =
     duration > 0 ? Math.min(100, (buffered / duration) * 100) : 0;
@@ -123,11 +173,26 @@ const ProgressBar = ({ clock, onSlidingChange, onSeek }: ProgressBarProps) => {
           }}
           style={styles.touch}
         >
-          <View style={styles.track}>
+          <Animated.View style={[styles.track, trackStyle]}>
             <View style={[styles.buffered, { width: `${bufferedPercent}%` }]} />
             <Animated.View style={[styles.played, playedStyle]} />
-          </View>
+          </Animated.View>
           <Animated.View style={[styles.thumb, thumbStyle]} />
+          {scrubTime !== null ? (
+            <Animated.View
+              pointerEvents="none"
+              style={[styles.bubble, bubbleStyle]}
+            >
+              <AppText
+                size={13.5}
+                weight="bold"
+                color="white"
+                style={styles.time}
+              >
+                {formatTime(scrubTime)}
+              </AppText>
+            </Animated.View>
+          ) : null}
         </View>
       </GestureDetector>
       <AppText size={13} weight="bold" color="white" style={styles.time}>
@@ -139,6 +204,7 @@ const ProgressBar = ({ clock, onSlidingChange, onSeek }: ProgressBarProps) => {
 
 const THUMB = s(18);
 const TRACK = s(5);
+const BUBBLE = s(72);
 
 const styles = StyleSheet.create({
   row: { flex: 1, flexDirection: "row", alignItems: "center", gap: s(10) },
@@ -175,6 +241,16 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderWidth: s(4),
     borderColor: VIDEO.accent,
+  },
+  bubble: {
+    position: "absolute",
+    left: -BUBBLE / 2,
+    bottom: s(40),
+    width: BUBBLE,
+    alignItems: "center",
+    paddingVertical: s(5),
+    borderRadius: s(12),
+    backgroundColor: VIDEO.panel,
   },
 });
 

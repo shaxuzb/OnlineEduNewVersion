@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import LinearGradient from "react-native-linear-gradient";
+import LinearGradient from "@/src/components/ui/LinearGradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppText from "@/src/components/ui/AppText";
 import Appear from "@/src/components/ui/Appear";

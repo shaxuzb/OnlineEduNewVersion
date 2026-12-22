@@ -3,6 +3,12 @@ import { useCallback, useRef } from "react";
 import { InteractionManager, Platform } from "react-native";
 import ScreenGuardModule from "react-native-screenguard";
 
+/** Turn off only to capture the UI while debugging, never in a release. */
+export const SCREEN_PROTECTION_ENABLED = true;
+
+/** The native guard logs an error when it is removed before its first setup. */
+let isGuardReady = false;
+
 interface ScreenProtectionOptions {
   /** iOS: wait for the navigation animation before touching the native guard. */
   afterInteractions?: boolean;
@@ -20,7 +26,8 @@ export function useScreenProtection({
   const requestIdRef = useRef(0);
 
   return useCallback(
-    (enabled: boolean) => {
+    (requested: boolean) => {
+      const enabled = SCREEN_PROTECTION_ENABLED && requested;
       if (Platform.OS === "android") {
         const change = enabled
           ? ScreenCapture.preventScreenCaptureAsync()
@@ -40,17 +47,18 @@ export function useScreenProtection({
         if (isStale()) return;
         try {
           if (!enabled) {
-            await ScreenGuardModule.unregister();
+            if (isGuardReady) await ScreenGuardModule.unregister();
             return;
           }
-          try {
-            await ScreenGuardModule.unregister();
-          } catch {}
+          if (isGuardReady) {
+            await ScreenGuardModule.unregister().catch(() => undefined);
+          }
           await ScreenGuardModule.initSettings({
             displayScreenGuardOverlay: false,
             timeAfterResume: 500,
             getScreenshotPath: false,
           });
+          isGuardReady = true;
           if (isStale()) return;
           await ScreenGuardModule.registerWithBlurView({ radius: 20 });
         } catch (error) {

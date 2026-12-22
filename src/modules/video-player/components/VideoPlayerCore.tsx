@@ -13,7 +13,7 @@ import Video, {
   ViewType,
 } from "react-native-video";
 import { useFullscreen } from "../hooks/useFullscreen";
-import { useSkipSeek } from "../hooks/useSkipSeek";
+import { SkipSide, useSkipSeek } from "../hooks/useSkipSeek";
 import { useVideoGestures } from "../hooks/useVideoGestures";
 import { useVideoSource } from "../hooks/useVideoSource";
 import {
@@ -80,9 +80,9 @@ const VideoPlayerCore = ({
     (seconds: number) => seek(clock.get().current + seconds),
     [clock, seek],
   );
-  const { hint, skip } = useSkipSeek(skipBy);
+  const { hint, skip, isStreakActive } = useSkipSeek(skipBy);
   const handleSkip = useCallback(
-    (side: "left" | "right") => {
+    (side: SkipSide) => {
       touch();
       skip(side);
     },
@@ -139,9 +139,28 @@ const VideoPlayerCore = ({
     }
   }, [hasEnded, seek, touch]);
 
-  const toggleControls = useCallback(
-    () => setAreControlsVisible((value) => !value),
-    [],
+  // The picture is free for the skip animation, as in other players.
+  const handleDoubleTap = useCallback(
+    (side: SkipSide) => {
+      setAreControlsVisible(false);
+      skip(side);
+    },
+    [skip],
+  );
+  const handleTap = useCallback(
+    (side: SkipSide) => {
+      // Right after a double tap every next tap adds ten seconds.
+      if (isStreakActive()) handleDoubleTap(side);
+      else setAreControlsVisible((value) => !value);
+    },
+    [handleDoubleTap, isStreakActive],
+  );
+  const handleSeek = useCallback(
+    (seconds: number) => {
+      touch();
+      seek(seconds);
+    },
+    [seek, touch],
   );
   const openSpeed = useCallback(() => setIsSpeedOpen(true), []);
   const closeSpeed = useCallback(() => setIsSpeedOpen(false), []);
@@ -187,8 +206,8 @@ const VideoPlayerCore = ({
   const controlsStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));
 
   const { gesture, handleLayout, zoomStyle } = useVideoGestures(
-    toggleControls,
-    handleSkip,
+    handleTap,
+    handleDoubleTap,
   );
 
   return (
@@ -249,7 +268,7 @@ const VideoPlayerCore = ({
           onToggleFullscreen={toggleFullscreen}
           onOpenSpeed={openSpeed}
           onSlidingChange={handleSlidingChange}
-          onSeek={seek}
+          onSeek={handleSeek}
         />
       </Animated.View>
 

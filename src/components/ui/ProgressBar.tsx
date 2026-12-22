@@ -1,11 +1,13 @@
-import React, { memo, useEffect, useState } from "react";
-import { StyleProp, StyleSheet, View, ViewStyle } from "react-native";
-import Animated, {
+import React, { memo, useEffect, useMemo, useState } from "react";
+import {
+  Animated,
   Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from "react-native-reanimated";
+  StyleProp,
+  StyleSheet,
+  useAnimatedValue,
+  View,
+  ViewStyle,
+} from "react-native";
 import { s, usePalette } from "@/src/theme";
 
 type ProgressBarProps = {
@@ -31,19 +33,23 @@ const ProgressBar = ({
   const clamped = Math.min(100, Math.max(0, percent || 0));
   // 0% still shows a dot, so the track reads as a progress bar.
   const filled = Math.max(barHeight, (width * clamped) / 100);
-  const offset = useSharedValue(0);
+  const offset = useAnimatedValue(0);
 
   useEffect(() => {
     if (width === 0) return;
-    offset.value = withTiming(filled, {
+    const slide = Animated.timing(offset, {
+      toValue: filled,
       duration: 700,
       easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
     });
+    slide.start();
+    return () => slide.stop();
   }, [filled, offset, width]);
 
-  const fillStyle = useAnimatedStyle(
-    () => ({ transform: [{ translateX: offset.value - width }] }),
-    [width],
+  const fillStyle = useMemo(
+    () => ({ transform: [{ translateX: Animated.subtract(offset, width) }] }),
+    [offset, width],
   );
 
   return (

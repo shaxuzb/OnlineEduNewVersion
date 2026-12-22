@@ -1,5 +1,5 @@
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
-import React, { memo, useCallback, useEffect, useMemo } from "react";
+import React, { memo, useCallback, useMemo } from "react";
 import { modalService } from "@/src/components/modals/modalService";
 import { ResultsLayout, WrongGroup } from "@/src/components/results";
 import { useAuth } from "@/src/context/AuthContext";
@@ -197,10 +197,6 @@ function StatistikaTestScreen({ navigation, route }: Props) {
     themeName,
     userId,
   ]);
-
-  useEffect(() => {
-    navigation.setOptions({ freezeOnBlur: true });
-  }, [navigation]);
 
   const national = nationalQuizResults?.[0];
   const percent = isNationalSubject

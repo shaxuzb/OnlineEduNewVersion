@@ -1,13 +1,12 @@
-import React, { memo, ReactNode, useEffect } from "react";
-import { StyleProp, ViewStyle } from "react-native";
-import Animated, {
+import React, { memo, ReactNode, useEffect, useMemo } from "react";
+import {
+  Animated,
   Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withDelay,
-  withSpring,
-  withTiming,
-} from "react-native-reanimated";
+  StyleProp,
+  useAnimatedValue,
+  View,
+  ViewStyle,
+} from "react-native";
 
 const STEP_MS = 45;
 /** Rows further down are off screen, so they skip the animation. */
@@ -23,39 +22,69 @@ type AppearProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-/** Plays once when mounted, on the UI thread. Follows "reduce motion". */
-const Appear = ({
+/**
+ * Plays once when mounted, on the native driver. Reanimated 3 would keep every
+ * finished entrance and apply it again on each scroll step of the screen.
+ */
+const Appear = ({ index = 0, style, children, ...rest }: AppearProps) =>
+  index < MAX_ANIMATED_INDEX ? (
+    <Entrance index={index} style={style} {...rest}>
+      {children}
+    </Entrance>
+  ) : (
+    <View style={style}>{children}</View>
+  );
+
+const Entrance = ({
   children,
   index = 0,
   delay = 0,
   kind = "rise",
   style,
 }: AppearProps) => {
-  const animated = index < MAX_ANIMATED_INDEX;
-  const progress = useSharedValue(animated ? 0 : 1);
+  const progress = useAnimatedValue(0);
 
   useEffect(() => {
-    if (!animated) return;
-    progress.value = withDelay(
-      delay + index * STEP_MS,
+    const shared = {
+      toValue: 1,
+      delay: delay + index * STEP_MS,
+      useNativeDriver: true,
+    };
+    const entrance =
       kind === "pop"
-        ? withSpring(1, { damping: 13, stiffness: 150, mass: 0.8 })
-        : withTiming(1, { duration: 320, easing: Easing.out(Easing.cubic) }),
-    );
+        ? Animated.spring(progress, {
+            ...shared,
+            damping: 13,
+            stiffness: 150,
+            mass: 0.8,
+          })
+        : Animated.timing(progress, {
+            ...shared,
+            duration: 320,
+            easing: Easing.out(Easing.cubic),
+          });
+    entrance.start();
+    return () => entrance.stop();
     // First mount only: new props must not replay the entrance.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const animatedStyle = useAnimatedStyle(() => {
-    const value = progress.value;
+  const animatedStyle = useMemo(() => {
+    // Not clamped: the spring overshoots a little.
+    const between = (from: number, to: number) =>
+      progress.interpolate({ inputRange: [0, 1], outputRange: [from, to] });
     return {
-      opacity: Math.min(1, value * 1.4),
-      transform: [
-        { translateY: (1 - value) * 16 },
-        { scale: kind === "pop" ? 0.7 + value * 0.3 : 1 },
-      ],
+      opacity: progress.interpolate({
+        inputRange: [0, 0.7],
+        outputRange: [0, 1],
+        extrapolate: "clamp",
+      }),
+      transform:
+        kind === "pop"
+          ? [{ translateY: between(16, 0) }, { scale: between(0.7, 1) }]
+          : [{ translateY: between(16, 0) }],
     };
-  });
+  }, [kind, progress]);
 
   return (
     <Animated.View style={[style, animatedStyle]}>{children}</Animated.View>

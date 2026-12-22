@@ -1,6 +1,6 @@
 import React, { memo } from "react";
 import { StyleProp, StyleSheet, ViewStyle } from "react-native";
-import LinearGradient from "react-native-linear-gradient";
+import LinearGradient from "@/src/components/ui/LinearGradient";
 import { s } from "@/src/theme";
 import Floating from "./Floating";
 

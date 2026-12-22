@@ -1,6 +1,6 @@
 import React, { memo, ReactNode } from "react";
-import { StyleProp, View, ViewStyle } from "react-native";
-import { Palette, radius, s, shadow, useStyles } from "@/src/theme";
+import { StyleProp, StyleSheet, View, ViewStyle } from "react-native";
+import { dropShadow, Palette, radius, s, shadow, useStyles } from "@/src/theme";
 import PressableScale from "./PressableScale";
 
 type CardProps = {
@@ -22,7 +22,13 @@ const Card = ({
   style,
 }: CardProps) => {
   const styles = useStyles(createStyles);
-  const box = [styles.card, selected && styles.selected, style];
+  const clips = StyleSheet.flatten(style)?.overflow === "hidden";
+  const box = [
+    styles.card,
+    clips && styles.clipped,
+    selected && styles.selected,
+    style,
+  ];
 
   if (!onPress) return <View style={box}>{children}</View>;
 
@@ -49,6 +55,11 @@ const createStyles = (palette: Palette) => ({
     // Always there, so choosing an option never moves its content.
     borderWidth: 2,
     borderColor: palette.card,
+    ...dropShadow(palette.shadow, 8, 20),
+  } satisfies ViewStyle,
+  // Clipping would cut a native layer shadow off; a box shadow stays.
+  clipped: {
+    shadowOpacity: 0,
     boxShadow: shadow(palette.shadow, 8, 20),
   } satisfies ViewStyle,
   selected: {

@@ -179,7 +179,7 @@ const OTPCardVerification = ({ navigation, route }: Props) => {
                 <AppText
                   size={21}
                   weight="bold"
-                  color="primary"
+                  color="link"
                   accessibilityLiveRegion="polite"
                 >
                   {resend.label}

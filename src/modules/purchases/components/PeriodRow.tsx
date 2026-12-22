@@ -1,13 +1,12 @@
 import React, { memo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import LinearGradient from "react-native-linear-gradient";
 import AppText from "@/src/components/ui/AppText";
+import GradientSurface from "@/src/components/ui/GradientSurface";
 import Chip from "@/src/components/ui/Chip";
-import { s, shadow, usePalette } from "@/src/theme";
+import { dropShadow, s, usePalette } from "@/src/theme";
 import { SubscriptionPlanOption } from "@/src/types";
+import { formatPrice } from "@/src/utils";
 import { Periods } from "../constants/periods";
-
-const formatPrice = (price?: number) => price?.toLocaleString("uz-UZ") ?? "0";
 
 const monthly = (option: SubscriptionPlanOption) =>
   Math.round(
@@ -67,18 +66,16 @@ const PeriodRow = ({ option, selected, onPress }: PeriodRowProps) => {
       style={({ pressed }) => pressed && styles.pressed}
     >
       {selected ? (
-        <LinearGradient
+        <GradientSurface
           colors={["#FFF8E6", "#FFEDC2"]}
-          style={[
-            styles.row,
-            {
-              borderColor: amber.solid,
-              boxShadow: `0px 10px 20px 0px ${amber.glow}`,
-            },
-          ]}
+          radius={s(22)}
+          shadow={`0px 10px 20px 0px ${amber.glow}`}
+          // Shows through the hairline between the border and the gradient.
+          style={{ backgroundColor: amber.solid }}
+          contentStyle={[styles.row, { borderColor: amber.solid }]}
         >
           {body}
-        </LinearGradient>
+        </GradientSurface>
       ) : (
         <View
           style={[
@@ -86,7 +83,7 @@ const PeriodRow = ({ option, selected, onPress }: PeriodRowProps) => {
             {
               borderColor: "transparent",
               backgroundColor: palette.card,
-              boxShadow: shadow(palette.shadow, 8, 18),
+              ...dropShadow(palette.shadow, 8, 18),
             },
           ]}
         >

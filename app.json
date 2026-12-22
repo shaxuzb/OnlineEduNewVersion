@@ -2,7 +2,7 @@
   "expo": {
     "name": "MATH ME",
     "slug": "mathme",
-    "version": "1.0.35",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "mathme",
@@ -13,7 +13,7 @@
       "bundleIdentifier": "com.rbsx.mathmeeducation",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "UIViewControllerBasedStatusBarAppearance": true
+        "UIViewControllerBasedStatusBarAppearance": false
       }
     },
     "android": {
@@ -23,7 +23,12 @@
       },
       "softwareKeyboardLayoutMode": "pan",
       "edgeToEdgeEnabled": true,
-      "package": "com.anonymous.onlineedu"
+      "package": "com.anonymous.onlineedu",
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
     },
     "updates": {
       "enabled": true,
@@ -35,12 +40,12 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/splash-logo.png",
+          "image": "./assets/images/splash-blank.png",
           "imageWidth": 180,
           "resizeMode": "contain",
           "backgroundColor": "#1B5AEB",
           "dark": {
-            "image": "./assets/images/splash-logo.png",
+            "image": "./assets/images/splash-blank.png",
             "backgroundColor": "#173B98"
           }
         }
@@ -57,7 +62,9 @@
           ]
         }
       ],
-      "./plugins/withFmtFix"
+      "./plugins/withFmtFix",
+      "./plugins/withPodsDeploymentTarget",
+      "./plugins/withAndroidSplashWindow"
     ],
     "extra": {
       "API_URL": "https://edu-api.crmuz.uz",

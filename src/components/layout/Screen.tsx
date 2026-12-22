@@ -1,6 +1,6 @@
 import React, { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import LinearGradient from "react-native-linear-gradient";
+import LinearGradient from "@/src/components/ui/LinearGradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AccentKey, GradientStops, radius, s, usePalette } from "@/src/theme";
 import ScreenHeader, { ScreenHeaderProps } from "./ScreenHeader";

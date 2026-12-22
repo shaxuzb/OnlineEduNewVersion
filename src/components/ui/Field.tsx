@@ -8,7 +8,7 @@ import {
   View,
   ViewStyle,
 } from "react-native";
-import LinearGradient from "react-native-linear-gradient";
+import LinearGradient from "@/src/components/ui/LinearGradient";
 import { font, s, usePalette } from "@/src/theme";
 import AppText from "./AppText";
 import Icon, { IconName } from "./Icon";

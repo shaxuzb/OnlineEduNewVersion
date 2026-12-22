@@ -1,7 +1,7 @@
 import React, { memo } from "react";
-import { Pressable, StyleSheet } from "react-native";
-import LinearGradient from "react-native-linear-gradient";
+import { Pressable, StyleSheet, View } from "react-native";
 import AppText from "@/src/components/ui/AppText";
+import GradientSurface from "@/src/components/ui/GradientSurface";
 import { gloss, s, usePalette } from "@/src/theme";
 
 type OptionCircleProps = {
@@ -32,39 +32,36 @@ const OptionCircle = ({
       style={({ pressed }) => [styles.host, pressed && styles.pressed]}
     >
       {selected ? (
-        <LinearGradient
+        <GradientSurface
           colors={palette.buttons.primary.gradient}
-          style={[
-            styles.circle,
-            {
-              boxShadow: `0px 6px 12px 0px ${palette.buttons.primary.glow}, ${gloss(0.5)}`,
-            },
-          ]}
+          radius={RADIUS}
+          shadow={`0px 6px 12px 0px ${palette.buttons.primary.glow}`}
+          inset={gloss(0.5)}
+          contentStyle={styles.circle}
         >
           <AppText size={16} weight="bold" color="white">
             {label}
           </AppText>
-        </LinearGradient>
+        </GradientSurface>
       ) : (
-        <LinearGradient
-          colors={[palette.inset, palette.inset]}
-          style={styles.circle}
-        >
+        <View style={[styles.circle, { backgroundColor: palette.inset }]}>
           <AppText size={16} weight="bold">
             {label}
           </AppText>
-        </LinearGradient>
+        </View>
       )}
     </Pressable>
   );
 };
 
+const RADIUS = s(22);
+
 const styles = StyleSheet.create({
-  host: { borderRadius: s(22) },
+  host: { borderRadius: RADIUS },
   circle: {
     width: s(44),
     height: s(44),
-    borderRadius: s(22),
+    borderRadius: RADIUS,
     alignItems: "center",
     justifyContent: "center",
   },

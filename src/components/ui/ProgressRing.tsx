@@ -10,6 +10,7 @@ import Animated, {
 import Svg, { Circle, Defs, LinearGradient, Stop } from "react-native-svg";
 import { s } from "@/src/theme";
 import AppText from "./AppText";
+import { liteShadow } from "@/src/utils/devicePerformance";
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
@@ -123,7 +124,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "rgba(255, 255, 255, 0.62)",
-    boxShadow: "0px 14px 30px 0px rgba(8, 32, 140, 0.28)",
+    boxShadow: liteShadow("0px 14px 30px 0px rgba(8, 32, 140, 0.28)"),
   },
   value: {
     maxWidth: "62%",

@@ -1,16 +1,16 @@
 import React, { memo } from "react";
 import { StyleSheet, View } from "react-native";
-import LinearGradient from "react-native-linear-gradient";
+import LinearGradient from "@/src/components/ui/LinearGradient";
 import AppText from "@/src/components/ui/AppText";
 import Card from "@/src/components/ui/Card";
 import Chip from "@/src/components/ui/Chip";
 import Icon from "@/src/components/ui/Icon";
 import { s, usePalette } from "@/src/theme";
+import { formatPrice as groupDigits } from "@/src/utils";
 import { SubscriptionPlanOption } from "@/src/types";
 import { Periods } from "../../../constants/periods";
 
-export const formatPrice = (price: number) =>
-  `${price.toLocaleString("uz-UZ")} so‘m`;
+export const formatPrice = (price: number) => `${groupDigits(price)} so‘m`;
 
 const monthlyPrice = (option: SubscriptionPlanOption) =>
   +(

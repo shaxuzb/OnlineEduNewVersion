@@ -69,11 +69,12 @@ export const configureChatNotifications = async (): Promise<boolean> => {
 
 export const showChatMessageNotification = async (
   event: IncomingChatMessage,
+  senderName?: string,
 ): Promise<boolean> => {
   const isConfigured = await configureChatNotifications();
   if (!isConfigured) return false;
 
-  const notification = getChatNotificationContent(event);
+  const notification = getChatNotificationContent(event, senderName);
   try {
     await Notifications.scheduleNotificationAsync({
       content: {

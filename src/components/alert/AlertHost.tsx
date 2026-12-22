@@ -1,5 +1,5 @@
-import React, { memo, useEffect, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import React, { memo, useCallback, useEffect, useRef, useState } from "react";
+import { Platform, StyleSheet, View } from "react-native";
 import { ButtonVariant, IllustrationName, s } from "@/src/theme";
 import Dialog from "../dialog/Dialog";
 import Button from "../ui/Button";
@@ -19,14 +19,56 @@ const PRESETS: Record<AlertType, AlertPreset> = {
   success: { art: "done", title: "Muvaffaqiyatli", button: "success" },
 };
 
+/** Longest an iOS dialog takes to fade out, in case `onDismiss` never comes. */
+const IOS_DISMISS_FALLBACK_MS = 700;
+
 /** Shows the dialog that `alertService.open` asks for. Mounted once. */
 const AlertHost = () => {
+  // The last dialog stays rendered while it fades out.
   const [config, setConfig] = useState<AlertConfig | null>(null);
+  const [visible, setVisible] = useState(false);
+  const visibleRef = useRef(false);
+  const pendingActionRef = useRef<(() => void) | undefined>(undefined);
+  const fallbackRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Runs the button's action once the dialog is gone. On iOS a modal that is
+  // still closing while its action swaps the screens under it (logging out,
+  // resetting navigation) loses the view controller that presented it, and
+  // the app crashes.
+  const finishClosing = useCallback(() => {
+    if (fallbackRef.current) {
+      clearTimeout(fallbackRef.current);
+      fallbackRef.current = null;
+    }
+    if (!visibleRef.current) setConfig(null);
+    const action = pendingActionRef.current;
+    pendingActionRef.current = undefined;
+    action?.();
+  }, []);
 
   useEffect(() => {
-    alertService.subscribe(setConfig);
-    return () => alertService.unsubscribe();
-  }, []);
+    alertService.subscribe((next) => {
+      visibleRef.current = next !== null;
+      if (next) {
+        setConfig(next);
+        setVisible(true);
+        return;
+      }
+      setVisible(false);
+      if (Platform.OS === "ios") {
+        fallbackRef.current ??= setTimeout(
+          finishClosing,
+          IOS_DISMISS_FALLBACK_MS,
+        );
+      } else {
+        finishClosing();
+      }
+    });
+    return () => {
+      alertService.unsubscribe();
+      if (fallbackRef.current) clearTimeout(fallbackRef.current);
+    };
+  }, [finishClosing]);
 
   if (!config) return null;
 
@@ -36,9 +78,10 @@ const AlertHost = () => {
   const hasSecondary = Boolean(config.secondaryText && config.onSecondary);
 
   const run = (action?: () => void) => () => {
-    // Closed first: the action itself may open the next dialog.
+    if (!visibleRef.current) return;
+    // Runs after the dialog has closed: the action may open the next one.
+    pendingActionRef.current = action;
     alertService.close();
-    action?.();
   };
 
   const okButton = (
@@ -55,7 +98,9 @@ const AlertHost = () => {
       art={config.art ?? preset.art}
       title={config.title ?? preset.title}
       description={config.description}
+      visible={visible}
       onRequestClose={() => alertService.close()}
+      onDismiss={finishClosing}
     >
       {hasSecondary ? (
         <>

@@ -1,23 +1,31 @@
 import React, { ReactNode, useEffect } from "react";
-import * as SecureStore from "expo-secure-store";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import NetInfo from "@react-native-community/netinfo";
 import { AppState, Platform } from "react-native";
 import { HubConnection, HubConnectionState } from "@microsoft/signalr";
 import { useAuth } from "@/src/context/AuthContext";
 import { chatKeys } from "@/src/hooks/useChat";
+import { useSession } from "@/src/hooks/useSession";
 import { ChatMessage } from "@/src/types";
 import {
   ChatUnreadState,
   emptyChatUnreadState,
+  IncomingChatMessage,
   mergeIncomingMessage,
   normalizeIncomingMessage,
   normalizeUnreadPayload,
 } from "@/src/services/chat/chatRealtimeUtils";
+import {
+  applyMessageToThreads,
+  applyUnreadToThreads,
+  ChatThreadsCache,
+  listThreads,
+} from "@/src/services/chat/adminChatUtils";
 import { chatService } from "@/src/services/chat/chatService";
 import {
   createChatRealtimeConnection,
   getChatReconnectDelay,
+  isRealtimeUnauthorized,
   shouldAttemptChatConnection,
   shouldRefreshCurrentPlanOnResume,
   shouldSuspendNotificationsHub,
@@ -35,30 +43,24 @@ import {
   normalizePaymentNotification,
   paymentNotificationCountKey,
 } from "@/src/services/notifications/paymentNotificationUtils";
+import {
+  getStoredAccessToken,
+  refreshAccessToken,
+} from "@/src/services/api/AxiosService";
 import { isNetworkUsable } from "@/src/services/api/networkState";
 
 interface ChatRealtimeProviderProps {
   children: ReactNode;
 }
 
-const SESSION_KEY = "session";
-
-const getAccessToken = async (): Promise<string> => {
-  const session = await SecureStore.getItemAsync(SESSION_KEY);
-  if (!session) return "";
-
-  try {
-    const parsed = JSON.parse(session) as { token?: string };
-    return parsed.token ?? "";
-  } catch {
-    return "";
-  }
-};
+const getAccessToken = async (): Promise<string> =>
+  (await getStoredAccessToken().catch(() => null)) ?? "";
 
 export const ChatRealtimeProvider: React.FC<ChatRealtimeProviderProps> = ({
   children,
 }) => {
   const { user, refetchPlan } = useAuth();
+  const { isAdmin } = useSession();
   const queryClient = useQueryClient();
   const userId = user?.id;
 
@@ -100,11 +102,31 @@ export const ChatRealtimeProvider: React.FC<ChatRealtimeProviderProps> = ({
       retryTimer = undefined;
     };
 
-    const refetchUnread = () =>
-      queryClient.refetchQueries({
-        queryKey: chatKeys.unread,
-        type: "active",
+    // Messages sent while the connection was down are never pushed again.
+    const refreshChat = () =>
+      queryClient.invalidateQueries({
+        queryKey: chatKeys.all,
+        refetchType: "active",
       });
+
+    /** Whose conversation it is: an admin gets the messages of everyone. */
+    const updateThreadList = (event: IncomingChatMessage) => {
+      const thread = listThreads(
+        queryClient.getQueryData<ChatThreadsCache>(chatKeys.threads),
+      ).find((item) => String(item.threadId) === String(event.threadId));
+      if (thread) {
+        queryClient.setQueryData<ChatThreadsCache>(chatKeys.threads, (cache) =>
+          applyMessageToThreads(cache, event),
+        );
+      } else {
+        // A first message, or a thread on a page that is not loaded.
+        queryClient.invalidateQueries({ queryKey: chatKeys.threads });
+      }
+      return {
+        studentId: thread?.userId ?? event.userId,
+        studentName: thread?.userName,
+      };
+    };
 
     const handleMessageReceived = (
       payload: unknown,
@@ -116,7 +138,14 @@ export const ChatRealtimeProvider: React.FC<ChatRealtimeProviderProps> = ({
         return;
       }
 
-      const queryKey = chatKeys.messages(userId);
+      const { studentId, studentName } = isAdmin
+        ? updateThreadList(event)
+        : { studentId: userId, studentName: undefined };
+
+      const queryKey =
+        studentId === undefined
+          ? chatKeys.allMessages
+          : chatKeys.messages(studentId);
       const existing = queryClient.getQueryData<ChatMessage[] | null>(queryKey);
       if (Array.isArray(existing)) {
         queryClient.setQueryData<ChatMessage[]>(
@@ -128,13 +157,13 @@ export const ChatRealtimeProvider: React.FC<ChatRealtimeProviderProps> = ({
       }
 
       if (
-        event.message.senderType === 1 &&
+        event.message.senderType === (isAdmin ? 0 : 1) &&
         shouldShowChatNotification(
-          isChatScreenVisible(userId),
+          studentId !== undefined && isChatScreenVisible(studentId),
           AppState.currentState,
         )
       ) {
-        void showChatMessageNotification(event);
+        void showChatMessageNotification(event, studentName);
       }
     };
 
@@ -142,10 +171,13 @@ export const ChatRealtimeProvider: React.FC<ChatRealtimeProviderProps> = ({
       const previous =
         queryClient.getQueryData<ChatUnreadState>(chatKeys.unread) ??
         emptyChatUnreadState;
-      queryClient.setQueryData(
-        chatKeys.unread,
-        normalizeUnreadPayload(payload, previous),
-      );
+      const unread = normalizeUnreadPayload(payload, previous);
+      queryClient.setQueryData(chatKeys.unread, unread);
+      if (isAdmin) {
+        queryClient.setQueryData<ChatThreadsCache>(chatKeys.threads, (cache) =>
+          applyUnreadToThreads(cache, unread),
+        );
+      }
     };
 
     const handlePaymentNotification = (payload: unknown) => {
@@ -192,7 +224,7 @@ export const ChatRealtimeProvider: React.FC<ChatRealtimeProviderProps> = ({
           "[ChatRealtime] Reconnected",
           connectionId ? `(${connectionId})` : "",
         );
-        void refetchUnread();
+        void refreshChat();
       });
       nextConnection.onclose((error) => {
         if (disposed || !canAttemptConnection()) return;
@@ -225,10 +257,7 @@ export const ChatRealtimeProvider: React.FC<ChatRealtimeProviderProps> = ({
           if (!canAttemptConnection()) return;
 
           if (!connection) {
-            connection = createChatRealtimeConnection(
-              getAccessToken,
-              accessToken,
-            );
+            connection = createChatRealtimeConnection(getAccessToken);
             bindConnection(connection);
           }
 
@@ -254,6 +283,10 @@ export const ChatRealtimeProvider: React.FC<ChatRealtimeProviderProps> = ({
             "[ChatRealtime] Connection failed",
             error instanceof Error ? error.message : String(error),
           );
+          // Only a request can renew the token, and none may be running now.
+          if (!disposed && isRealtimeUnauthorized(error)) {
+            await refreshAccessToken().catch(() => undefined);
+          }
           scheduleRetry();
         } finally {
           startPromise = null;
@@ -306,7 +339,7 @@ export const ChatRealtimeProvider: React.FC<ChatRealtimeProviderProps> = ({
         if (canAttemptConnection(nextAppState)) {
           retryAttempt = 0;
           void startConnection();
-          void refetchUnread();
+          void refreshChat();
         }
         refetchPlan();
         console.info("[ChatRealtime] Current plan refreshed after resume");
@@ -330,7 +363,7 @@ export const ChatRealtimeProvider: React.FC<ChatRealtimeProviderProps> = ({
       if (recovered) {
         retryAttempt = 0;
         void startConnection();
-        void refetchUnread();
+        void refreshChat();
       }
     });
 
@@ -355,7 +388,7 @@ export const ChatRealtimeProvider: React.FC<ChatRealtimeProviderProps> = ({
         void connection.stop();
       }
     };
-  }, [queryClient, refetchPlan, userId]);
+  }, [isAdmin, queryClient, refetchPlan, userId]);
 
   return <>{children}</>;
 };

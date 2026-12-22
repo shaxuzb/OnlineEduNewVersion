@@ -1,6 +1,6 @@
 import React, { memo } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
-import LinearGradient from "react-native-linear-gradient";
+import LinearGradient from "@/src/components/ui/LinearGradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppText from "@/src/components/ui/AppText";
 import GlassButton from "@/src/components/ui/GlassButton";
@@ -11,6 +11,7 @@ import type { SkipSide } from "../hooks/useSkipSeek";
 import type { PlaybackClock } from "../utils/playbackClock";
 import ProgressBar from "./ProgressBar";
 import { VIDEO } from "./videoTheme";
+import { liteShadow } from "@/src/utils/devicePerformance";
 
 type VideoControlsProps = {
   title: string;
@@ -188,7 +189,7 @@ const styles = StyleSheet.create({
     height: PLAY,
     borderRadius: PLAY / 2,
     backgroundColor: "#1F5CF5",
-    boxShadow: "0px 12px 28px 0px rgba(31, 92, 245, 0.45)",
+    boxShadow: liteShadow("0px 12px 28px 0px rgba(31, 92, 245, 0.45)"),
   },
   playFill: {
     flex: 1,

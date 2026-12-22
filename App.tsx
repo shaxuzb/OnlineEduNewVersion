@@ -20,6 +20,7 @@ import AlertHost from "./src/components/alert/AlertHost";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { enableScreens } from "react-native-screens";
 import { KeyboardProvider } from "react-native-keyboard-controller";
+import { ReducedMotionConfig, ReduceMotion } from "react-native-reanimated";
 
 enableScreens(true);
 void SplashScreen.preventAutoHideAsync();
@@ -40,6 +41,13 @@ export default function App() {
   const finishLaunch = useCallback(() => setIsLaunching(false), []);
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
+      {/*
+        With "Reduce Motion" on (common on iPhones) Reanimated skips every
+        animation, feedback such as the video's "+10 s" included. The app's own
+        are short fades and small moves, so they always play. Only the endless
+        drift of decorations (Floating) still follows the system setting.
+      */}
+      <ReducedMotionConfig mode={ReduceMotion.Never} />
       <KeyboardProvider>
         <QueryProvider>
           <ThemeProvider>

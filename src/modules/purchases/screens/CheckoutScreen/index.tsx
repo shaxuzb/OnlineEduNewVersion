@@ -15,6 +15,7 @@ import KeyValue from "@/src/components/ui/KeyValue";
 import Tile from "@/src/components/ui/Tile";
 import { PurchaseStackParamList } from "@/src/navigation/purchaseTypes";
 import { RootStackParamList } from "@/src/navigation/rootTypes";
+import { formatPrice as groupDigits } from "@/src/utils";
 import { s, usePalette } from "@/src/theme";
 import PayOption from "../../components/PayOption";
 import SecureNote from "../../components/SecureNote";
@@ -23,16 +24,25 @@ import { usePurchase } from "../../context/PurchaseContext";
 
 type PaymentCode = "PAYME_SUBSCRIBE" | "PAYME_MERCHANT";
 
+/**
+ * Card payment (Payme subscription with card input in the app) is turned off
+ * for now: only the Payme app is offered. Set to `true` to bring it back.
+ */
+const CARD_PAYMENT_ENABLED = false;
+const DEFAULT_PAYMENT: PaymentCode = CARD_PAYMENT_ENABLED
+  ? "PAYME_SUBSCRIBE"
+  : "PAYME_MERCHANT";
+
 type Props = NativeStackScreenProps<PurchaseStackParamList, "Checkout">;
 
-const formatPrice = (price: number) => `${price.toLocaleString("uz-UZ")} so‘m`;
+const formatPrice = (price: number) => `${groupDigits(price)} so‘m`;
 
 export default function CheckoutScreen({ navigation }: Props) {
   const palette = usePalette();
   const contentStyle = useSheetContentStyle(13);
   const { selectedItem, submitPurchase } = usePurchase();
   const [selectedPayment, setSelectedPayment] =
-    useState<PaymentCode>("PAYME_SUBSCRIBE");
+    useState<PaymentCode>(DEFAULT_PAYMENT);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const resetToCourses = () => {
@@ -66,7 +76,7 @@ export default function CheckoutScreen({ navigation }: Props) {
       return;
     }
 
-    if (paymentCode === "PAYME_SUBSCRIBE") {
+    if (paymentCode === "PAYME_SUBSCRIBE" && CARD_PAYMENT_ENABLED) {
       navigation.navigate("CreditCardScreen", { paymentType: paymentCode });
       return;
     }
@@ -132,15 +142,17 @@ export default function CheckoutScreen({ navigation }: Props) {
             To‘lov usuli
           </AppText>
         </Appear>
-        <Appear index={1}>
-          <PayOption
-            icon={<Tile tone="blue" icon="card" size={50} radius={18} />}
-            title="Bank kartasi"
-            subtitle="Uzcard yoki Humo"
-            selected={selectedPayment === "PAYME_SUBSCRIBE"}
-            onPress={() => choose("PAYME_SUBSCRIBE")}
-          />
-        </Appear>
+        {CARD_PAYMENT_ENABLED ? (
+          <Appear index={1}>
+            <PayOption
+              icon={<Tile tone="blue" icon="card" size={50} radius={18} />}
+              title="Bank kartasi"
+              subtitle="Uzcard yoki Humo"
+              selected={selectedPayment === "PAYME_SUBSCRIBE"}
+              onPress={() => choose("PAYME_SUBSCRIBE")}
+            />
+          </Appear>
+        ) : null}
         <Appear index={2}>
           <PayOption
             icon={
@@ -190,7 +202,13 @@ export default function CheckoutScreen({ navigation }: Props) {
         </Appear>
 
         <Appear index={5}>
-          <SecureNote text="Karta ma’lumotlari bank darajasida himoyalangan. To‘lov Payme orqali amalga oshiriladi." />
+          <SecureNote
+            text={
+              CARD_PAYMENT_ENABLED
+                ? "Karta ma’lumotlari bank darajasida himoyalangan. To‘lov Payme orqali amalga oshiriladi."
+                : "To‘lov Payme ilovasi orqali xavfsiz amalga oshiriladi."
+            }
+          />
         </Appear>
         <Appear index={6}>
           <AppText size={13.5} color="muted" style={styles.notes}>

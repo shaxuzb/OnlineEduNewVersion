@@ -1,9 +1,9 @@
 import React, { memo } from "react";
 import { StyleSheet, View } from "react-native";
-import LinearGradient from "react-native-linear-gradient";
 import AppText from "@/src/components/ui/AppText";
 import Art from "@/src/components/ui/Art";
 import DotGrid from "@/src/components/ui/DotGrid";
+import GradientSurface from "@/src/components/ui/GradientSurface";
 import Icon from "@/src/components/ui/Icon";
 import PressableScale from "@/src/components/ui/PressableScale";
 import { useAuth } from "@/src/context/AuthContext";
@@ -48,15 +48,15 @@ export const PlanCard = memo(function PlanCard({
       accessibilityLabel={`${itemPlan.name}, ${numberSpacing(first?.price)} so‘m`}
       accessibilityState={{ disabled: !canOpen || isPending, busy: isPending }}
     >
-      <LinearGradient
+      <GradientSurface
         colors={tone.gradient}
         start={{ x: 0.2, y: 0 }}
         end={{ x: 0.8, y: 1 }}
-        style={[
-          styles.card,
-          { boxShadow: `0px 12px 24px 0px ${tone.glow}, ${gloss(0.5)}` },
-          isSoon && styles.soon,
-        ]}
+        radius={s(26)}
+        shadow={`0px 12px 24px 0px ${tone.glow}`}
+        inset={gloss(0.5)}
+        style={isSoon && styles.soon}
+        contentStyle={styles.card}
       >
         <DotGrid style={styles.dots} />
         <Art name={look.art} size={128} style={styles.art} />
@@ -115,7 +115,7 @@ export const PlanCard = memo(function PlanCard({
             />
           </View>
         ) : null}
-      </LinearGradient>
+      </GradientSurface>
     </PressableScale>
   );
 });

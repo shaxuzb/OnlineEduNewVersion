@@ -34,13 +34,16 @@ export const buildChatSections = (
   return sections;
 };
 
-/** The oldest unread message from support, where the "unread" line goes. */
-export const findUnreadMarker = (sections: ChatSection[]) => {
+/** The oldest unread message of the other side, where the "unread" line goes. */
+export const findUnreadMarker = (
+  sections: ChatSection[],
+  ownSender: ChatMessage["senderType"],
+) => {
   for (let si = 0; si < sections.length; si++) {
     const section = sections[si];
     for (let ii = section.data.length - 1; ii >= 0; ii--) {
       const item = section.data[ii];
-      if (item.senderType === 1 && !item.isRead) {
+      if (item.senderType !== ownSender && !item.isRead) {
         return { messageId: item.id, sectionIndex: si, itemIndex: ii };
       }
     }

@@ -1,7 +1,7 @@
 import React, { ReactNode, useCallback, useEffect, useMemo } from "react";
 import { BackHandler, StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import LinearGradient from "react-native-linear-gradient";
+import LinearGradient from "@/src/components/ui/LinearGradient";
 import Animated, {
   Easing,
   runOnJS,
@@ -16,6 +16,7 @@ import Chip from "@/src/components/ui/Chip";
 import { s, usePalette } from "@/src/theme";
 import { getSheetRest, SheetRest } from "../../utils/sheetHeights";
 import { useTestStage } from "./TestStage";
+import { liteShadow } from "@/src/utils/devicePerformance";
 
 type AnswerSheetProps = {
   title: string;
@@ -183,7 +184,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: s(28),
     borderTopRightRadius: s(28),
     overflow: "hidden",
-    boxShadow: "0px -12px 34px 0px rgba(6, 18, 80, 0.26)",
+    boxShadow: liteShadow("0px -12px 34px 0px rgba(6, 18, 80, 0.26)"),
   },
   fill: { flex: 1 },
   handle: { paddingTop: s(9), paddingBottom: s(10) },

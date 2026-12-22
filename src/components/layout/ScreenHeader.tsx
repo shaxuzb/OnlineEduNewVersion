@@ -27,7 +27,9 @@ const ScreenHeader = ({
 }: ScreenHeaderProps) => {
   const navigation = useNavigation();
   const goBack = () => {
-    if (navigation.canGoBack()) navigation.goBack();
+    // A second quick tap, while this screen slides out, must not close the
+    // screen under it too.
+    if (navigation.isFocused() && navigation.canGoBack()) navigation.goBack();
   };
 
   return (

@@ -91,7 +91,6 @@ export default function QuizResultsScreenSertificate({
     navigation.setOptions({
       headerBackVisible: false,
       gestureEnabled: isFromHistory,
-      freezeOnBlur: true,
     });
   }, [isFromHistory, navigation]);
 
