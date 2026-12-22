@@ -1,7 +1,8 @@
 import React, { memo } from "react";
 import { StyleSheet, View } from "react-native";
+import Appear from "@/src/components/ui/Appear";
 import SkeletonBlock from "@/src/components/ui/SkeletonBlock";
-import { BrandPalette, radius, space } from "@/src/theme";
+import { s } from "@/src/theme";
 import { HomeSubject } from "../hooks/useHomeSubjects";
 import SubjectProgressRow from "./SubjectProgressRow";
 
@@ -10,49 +11,30 @@ const PLACEHOLDER_ROWS = [0, 1, 2, 3];
 type SubjectProgressListProps = {
   subjects: HomeSubject[];
   isLoading: boolean;
-  palette: BrandPalette;
-  badgeSize: number;
 };
 
 const SubjectProgressList = ({
   subjects,
   isLoading,
-  palette,
-  badgeSize,
-}: SubjectProgressListProps) => {
-  if (isLoading) {
-    return (
-      <View style={styles.list}>
-        {PLACEHOLDER_ROWS.map((row) => (
+}: SubjectProgressListProps) => (
+  <View style={styles.list}>
+    {isLoading
+      ? PLACEHOLDER_ROWS.map((row) => (
           <SkeletonBlock
             key={row}
-            color={palette.glass.fill}
-            height={badgeSize}
-            radius={radius.pill}
+            color="rgba(255, 255, 255, 0.2)"
+            height={s(44)}
+            radius={s(22)}
           />
+        ))
+      : subjects.map((subject, index) => (
+          <Appear key={subject.subjectId} index={index}>
+            <SubjectProgressRow subject={subject} />
+          </Appear>
         ))}
-      </View>
-    );
-  }
+  </View>
+);
 
-  return (
-    <View style={styles.list}>
-      {subjects.map((subject) => (
-        <SubjectProgressRow
-          key={subject.subjectId}
-          subject={subject}
-          palette={palette}
-          badgeSize={badgeSize}
-        />
-      ))}
-    </View>
-  );
-};
-
-const styles = StyleSheet.create({
-  list: {
-    gap: space.sm,
-  },
-});
+const styles = StyleSheet.create({ list: { gap: s(5) } });
 
 export default memo(SubjectProgressList);

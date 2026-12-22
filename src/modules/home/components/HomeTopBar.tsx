@@ -1,65 +1,30 @@
 import React, { memo } from "react";
 import { StyleSheet, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { moderateScale } from "react-native-size-matters";
-import Logo from "@/src/assets/icons/logo/logo.svg";
-import PressableScale from "@/src/components/ui/PressableScale";
-import { BrandPalette, softShadow } from "@/src/theme";
-
-const BUTTON_SIZE = moderateScale(40);
-const LOGO_WIDTH = moderateScale(132);
+import Art from "@/src/components/ui/Art";
+import GlassButton from "@/src/components/ui/GlassButton";
+import { GUTTER, s } from "@/src/theme";
 
 type HomeTopBarProps = {
-  palette: BrandPalette;
   onProfilePress: () => void;
   onNotificationsPress: () => void;
 };
 
-type GlassIconButtonProps = {
-  icon: React.ComponentProps<typeof Ionicons>["name"];
-  label: string;
-  palette: BrandPalette;
-  onPress: () => void;
-};
-
-const GlassIconButton = memo(
-  ({ icon, label, palette, onPress }: GlassIconButtonProps) => (
-    <PressableScale
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      hitSlop={8}
-      onPress={onPress}
-      style={[
-        styles.button,
-        {
-          backgroundColor: palette.glass.fill,
-          borderColor: palette.glass.border,
-          boxShadow: softShadow("rgba(10, 30, 120, 0.25)", 6, 16),
-        },
-      ]}
-    >
-      <Ionicons name={icon} size={BUTTON_SIZE * 0.5} color={palette.onBrand} />
-    </PressableScale>
-  ),
-);
-
 const HomeTopBar = ({
-  palette,
   onProfilePress,
   onNotificationsPress,
 }: HomeTopBarProps) => (
   <View style={styles.bar}>
-    <GlassIconButton
+    <GlassButton
       icon="person"
-      label="Profil"
-      palette={palette}
+      iconSize={25}
+      accessibilityLabel="Profil"
       onPress={onProfilePress}
     />
-    <Logo width={LOGO_WIDTH} height={LOGO_WIDTH * (57 / 256)} />
-    <GlassIconButton
-      icon="notifications"
-      label="Yangiliklar"
-      palette={palette}
+    <Art name="logo" size={134} height={29} />
+    <GlassButton
+      icon="bell"
+      iconSize={24}
+      accessibilityLabel="Yangiliklar"
       onPress={onNotificationsPress}
     />
   </View>
@@ -70,14 +35,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-  },
-  button: {
-    width: BUTTON_SIZE,
-    height: BUTTON_SIZE,
-    borderRadius: BUTTON_SIZE / 2,
-    borderWidth: StyleSheet.hairlineWidth * 2,
-    alignItems: "center",
-    justifyContent: "center",
+    minHeight: s(50),
+    paddingHorizontal: GUTTER,
   },
 });
 

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { paymentNotificationCountKey } from "../services/paymentNotificationUtils";
+import { paymentNotificationCountKey } from "@/src/services/notifications/paymentNotificationUtils";
 
 export const usePaymentNotificationCount = () =>
   useQuery<number>({

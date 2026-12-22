@@ -6,7 +6,10 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "mathme",
-    "platforms": ["ios", "android"],
+    "platforms": [
+      "ios",
+      "android"
+    ],
     "userInterfaceStyle": "automatic",
     "splash": {
       "image": "./assets/images/logo.png",
@@ -45,6 +48,16 @@
       "expo-dev-client",
       "expo-secure-store",
       "expo-notifications",
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/figtree/Figtree-Medium.ttf",
+            "./assets/fonts/figtree/Figtree-SemiBold.ttf",
+            "./assets/fonts/figtree/Figtree-Bold.ttf"
+          ]
+        }
+      ],
       "./plugins/withFmtFix"
     ],
     "extra": {

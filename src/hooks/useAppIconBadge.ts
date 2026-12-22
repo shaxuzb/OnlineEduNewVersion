@@ -52,4 +52,3 @@ export function useAppIconBadge(count: number) {
     applyBadge();
   }, [count]);
 }
-

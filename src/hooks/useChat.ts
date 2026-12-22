@@ -1,8 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { chatService } from "../services/chatService";
-import { ChatMessage } from "../types";
-import { ChatUnreadState } from "../services/chatRealtimeUtils";
-import { ChatReader } from "../services/chatService";
+import { chatService, ChatReader } from "@/src/services/chat/chatService";
+import { ChatMessage } from "@/src/types";
+import { ChatUnreadState } from "@/src/services/chat/chatRealtimeUtils";
 
 export const chatKeys = {
   messages: (userId: number) => ["chat", "messages", userId] as const,
@@ -63,10 +62,7 @@ export const useSendMessage = () => {
   });
 };
 
-export const useReadMessage = (
-  userId: number,
-  reader: ChatReader,
-) => {
+export const useReadMessage = (userId: number, reader: ChatReader) => {
   const queryClient = useQueryClient();
   const queryKey = chatKeys.messages(userId);
 

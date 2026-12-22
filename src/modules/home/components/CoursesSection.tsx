@@ -1,12 +1,14 @@
-import React, { memo } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import EmptyData from "@/src/components/exceptions/EmptyData";
-import ErrorData from "@/src/components/exceptions/ErrorData";
+import React, { memo, ReactNode } from "react";
+import { StyleSheet, View } from "react-native";
+import EmptyData from "@/src/components/feedback/EmptyData";
+import ErrorData from "@/src/components/feedback/ErrorData";
+import Appear from "@/src/components/ui/Appear";
+import AppText from "@/src/components/ui/AppText";
+import Art from "@/src/components/ui/Art";
 import SkeletonBlock from "@/src/components/ui/SkeletonBlock";
-import { BrandPalette, fontSize, radius, space } from "@/src/theme";
-import { HomeSubject } from "../hooks/useHomeSubjects";
+import { s, usePalette } from "@/src/theme";
 import { COURSE_CARD_ASPECT } from "../constants/layout";
+import { HomeSubject } from "../hooks/useHomeSubjects";
 import CourseCard from "./CourseCard";
 
 const PLACEHOLDER_CARDS = [0, 1, 2, 3];
@@ -17,7 +19,6 @@ type CoursesSectionProps = {
   isError: boolean;
   onRetry: () => void;
   onSubjectPress: (subject: HomeSubject) => void;
-  palette: BrandPalette;
   cardWidth: number;
   gap: number;
 };
@@ -28,11 +29,11 @@ const CoursesSection = ({
   isError,
   onRetry,
   onSubjectPress,
-  palette,
   cardWidth,
   gap,
 }: CoursesSectionProps) => {
-  let content: React.ReactNode;
+  const palette = usePalette();
+  let content: ReactNode;
 
   if (isLoading) {
     content = (
@@ -43,7 +44,7 @@ const CoursesSection = ({
             color={palette.skeleton}
             width={cardWidth}
             height={cardWidth * COURSE_CARD_ASPECT}
-            radius={radius.lg}
+            radius={s(24)}
           />
         ))}
       </View>
@@ -55,14 +56,14 @@ const CoursesSection = ({
   } else {
     content = (
       <View style={[styles.grid, { gap }]}>
-        {subjects.map((subject) => (
-          <CourseCard
-            key={subject.subjectId}
-            subject={subject}
-            width={cardWidth}
-            palette={palette}
-            onPress={onSubjectPress}
-          />
+        {subjects.map((subject, index) => (
+          <Appear key={subject.subjectId} index={index} delay={120}>
+            <CourseCard
+              subject={subject}
+              width={cardWidth}
+              onPress={onSubjectPress}
+            />
+          </Appear>
         ))}
       </View>
     );
@@ -71,14 +72,15 @@ const CoursesSection = ({
   return (
     <View>
       <View style={styles.header}>
-        <Text style={[styles.title, { color: palette.heading }]}>Kurslar</Text>
-        <Ionicons
-          name="star"
-          size={fontSize.heading * 0.9}
-          color={palette.subjects.blue.gradient[0]}
-          accessibilityElementsHidden
-          importantForAccessibility="no"
-        />
+        <AppText
+          accessibilityRole="header"
+          size={23}
+          weight="bold"
+          color="heading"
+        >
+          Kurslar
+        </AppText>
+        <Art name="star" size={26} height={29} />
       </View>
       {content}
     </View>
@@ -90,17 +92,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: space.md,
+    paddingLeft: s(8),
+    paddingRight: s(4),
+    marginBottom: s(12),
   },
-  title: {
-    fontSize: fontSize.heading,
-    fontWeight: "800",
-    letterSpacing: -0.4,
-  },
-  grid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-  },
+  grid: { flexDirection: "row", flexWrap: "wrap" },
 });
 
 export default memo(CoursesSection);

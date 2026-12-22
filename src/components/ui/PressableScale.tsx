@@ -8,7 +8,7 @@ import Animated, {
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-const PRESSED_SCALE = 0.96;
+const PRESSED_SCALE = 0.97;
 const SPRING = { damping: 18, stiffness: 320, mass: 0.6 } as const;
 
 type PressableScaleProps = Omit<PressableProps, "style"> & {

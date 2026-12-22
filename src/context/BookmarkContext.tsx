@@ -1,6 +1,12 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { BookmarkedLesson } from '../types';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  ReactNode,
+} from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { BookmarkedLesson } from "@/src/types";
 
 interface BookmarkContextType {
   bookmarkedLessons: BookmarkedLesson[];
@@ -11,16 +17,22 @@ interface BookmarkContextType {
   getBookmarksByCategory: () => { [key: string]: BookmarkedLesson[] };
 }
 
-const BookmarkContext = createContext<BookmarkContextType | undefined>(undefined);
+const BookmarkContext = createContext<BookmarkContextType | undefined>(
+  undefined,
+);
 
 interface BookmarkProviderProps {
   children: ReactNode;
 }
 
-const BOOKMARKS_STORAGE_KEY = 'bookmarked_lessons';
+const BOOKMARKS_STORAGE_KEY = "bookmarked_lessons";
 
-export const BookmarkProvider: React.FC<BookmarkProviderProps> = ({ children }) => {
-  const [bookmarkedLessons, setBookmarkedLessons] = useState<BookmarkedLesson[]>([]);
+export const BookmarkProvider: React.FC<BookmarkProviderProps> = ({
+  children,
+}) => {
+  const [bookmarkedLessons, setBookmarkedLessons] = useState<
+    BookmarkedLesson[]
+  >([]);
   const [isLoading, setIsLoading] = useState(true);
 
   // Load bookmarks on app start
@@ -36,7 +48,7 @@ export const BookmarkProvider: React.FC<BookmarkProviderProps> = ({ children }) 
         setBookmarkedLessons(parsed);
       }
     } catch (error) {
-      console.error('Error loading bookmarks:', error);
+      console.error("Error loading bookmarks:", error);
     } finally {
       setIsLoading(false);
     }
@@ -44,9 +56,12 @@ export const BookmarkProvider: React.FC<BookmarkProviderProps> = ({ children }) 
 
   const saveBookmarks = async (bookmarks: BookmarkedLesson[]) => {
     try {
-      await AsyncStorage.setItem(BOOKMARKS_STORAGE_KEY, JSON.stringify(bookmarks));
+      await AsyncStorage.setItem(
+        BOOKMARKS_STORAGE_KEY,
+        JSON.stringify(bookmarks),
+      );
     } catch (error) {
-      console.error('Error saving bookmarks:', error);
+      console.error("Error saving bookmarks:", error);
     }
   };
 
@@ -56,32 +71,34 @@ export const BookmarkProvider: React.FC<BookmarkProviderProps> = ({ children }) 
       setBookmarkedLessons(updatedBookmarks);
       await saveBookmarks(updatedBookmarks);
     } catch (error) {
-      console.error('Error adding bookmark:', error);
+      console.error("Error adding bookmark:", error);
     }
   };
 
   const removeBookmark = async (lessonId: number, courseType: string) => {
     try {
       const updatedBookmarks = bookmarkedLessons.filter(
-        bookmark => !(bookmark.id === lessonId && bookmark.courseType === courseType)
+        (bookmark) =>
+          !(bookmark.id === lessonId && bookmark.courseType === courseType),
       );
       setBookmarkedLessons(updatedBookmarks);
       await saveBookmarks(updatedBookmarks);
     } catch (error) {
-      console.error('Error removing bookmark:', error);
+      console.error("Error removing bookmark:", error);
     }
   };
 
   const isBookmarked = (lessonId: number, courseType: string): boolean => {
     return bookmarkedLessons.some(
-      bookmark => bookmark.id === lessonId && bookmark.courseType === courseType
+      (bookmark) =>
+        bookmark.id === lessonId && bookmark.courseType === courseType,
     );
   };
 
   const getBookmarksByCategory = (): { [key: string]: BookmarkedLesson[] } => {
     const categorized: { [key: string]: BookmarkedLesson[] } = {};
-    
-    bookmarkedLessons.forEach(bookmark => {
+
+    bookmarkedLessons.forEach((bookmark) => {
       const categoryName = bookmark.courseName;
       if (!categorized[categoryName]) {
         categorized[categoryName] = [];
@@ -90,8 +107,12 @@ export const BookmarkProvider: React.FC<BookmarkProviderProps> = ({ children }) 
     });
 
     // Sort each category by bookmarked date (newest first)
-    Object.keys(categorized).forEach(key => {
-      categorized[key].sort((a, b) => new Date(b.bookmarkedAt).getTime() - new Date(a.bookmarkedAt).getTime());
+    Object.keys(categorized).forEach((key) => {
+      categorized[key].sort(
+        (a, b) =>
+          new Date(b.bookmarkedAt).getTime() -
+          new Date(a.bookmarkedAt).getTime(),
+      );
     });
 
     return categorized;
@@ -116,7 +137,7 @@ export const BookmarkProvider: React.FC<BookmarkProviderProps> = ({ children }) 
 export const useBookmark = (): BookmarkContextType => {
   const context = useContext(BookmarkContext);
   if (context === undefined) {
-    throw new Error('useBookmark must be used within a BookmarkProvider');
+    throw new Error("useBookmark must be used within a BookmarkProvider");
   }
   return context;
 };

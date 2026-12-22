@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { statisticsService } from "../services/statisticsService";
+import { statisticsService } from "@/src/services/statistics/statisticsService";
 import {
   ChapterWithThemesStatistic,
   StatisticsResponse,
   ThemeTestStatistic,
-} from "../types";
+} from "@/src/types";
 import { statisticsKeys } from "./statisticsKeys";
 
 /**
@@ -13,17 +13,17 @@ import { statisticsKeys } from "./statisticsKeys";
 export const useStatistics = (userId: number) => {
   return useQuery<StatisticsResponse, Error>({
     queryKey: statisticsKeys.subjects(userId),
-    queryFn: () => statisticsService.getSubjectStatistics(userId),
+    queryFn: ({ signal }) =>
+      statisticsService.getSubjectStatistics(userId, signal),
     enabled: Boolean(userId),
-    // staleTime: 5 * 60 * 1000, // 5 minutes
   });
 };
 export const useThemeStatistics = (userId: number, subjectId: number) => {
   return useQuery<ChapterWithThemesStatistic[], Error>({
     queryKey: statisticsKeys.themes(userId, subjectId),
-    queryFn: () => statisticsService.getThemeStatistics(userId, subjectId),
+    queryFn: ({ signal }) =>
+      statisticsService.getThemeStatistics(userId, subjectId, signal),
     enabled: Boolean(userId && subjectId),
-    // staleTime: 5 * 60 * 1000, // 5 minutes
   });
 };
 export const useSubjectTestStatistics = (
@@ -34,10 +34,9 @@ export const useSubjectTestStatistics = (
 ) => {
   return useQuery<ThemeTestStatistic, Error>({
     queryKey: statisticsKeys.test(userId, subjectId, testId),
-    queryFn: () =>
-      statisticsService.getTestStatistics(userId, subjectId, testId),
+    queryFn: ({ signal }) =>
+      statisticsService.getTestStatistics(userId, subjectId, testId, signal),
     enabled: enabled && Boolean(userId && subjectId && testId),
-    // staleTime: 5 * 60 * 1000, // 5 minutes
   });
 };
 

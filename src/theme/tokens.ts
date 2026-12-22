@@ -1,36 +1,37 @@
-import { moderateScale } from "react-native-size-matters";
+import { s } from "./scale";
 
-/** Spacing scale for the redesigned screens; scales gently with the device. */
 export const space = {
-  xxs: moderateScale(4),
-  xs: moderateScale(8),
-  sm: moderateScale(12),
-  md: moderateScale(16),
-  lg: moderateScale(20),
-  xl: moderateScale(24),
-  xxl: moderateScale(32),
+  xxs: s(4),
+  xs: s(8),
+  sm: s(12),
+  md: s(16),
+  lg: s(20),
+  xl: s(24),
+  xxl: s(32),
 } as const;
 
+/** Gap between the screen edge and its content. */
+export const GUTTER = s(16);
+
 export const radius = {
-  sm: moderateScale(12),
-  md: moderateScale(18),
-  lg: moderateScale(24),
-  xl: moderateScale(32),
+  sm: s(12),
+  md: s(16),
+  lg: s(22),
+  xl: s(30),
   pill: 999,
 } as const;
 
-export const fontSize = {
-  caption: moderateScale(12),
-  body: moderateScale(14),
-  label: moderateScale(16),
-  title: moderateScale(18),
-  cardTitle: moderateScale(22),
-  heading: moderateScale(28),
+/** One file per weight. Never combine these with `fontWeight`. */
+export const font = {
+  medium: "Figtree-Medium",
+  semibold: "Figtree-SemiBold",
+  bold: "Figtree-Bold",
 } as const;
 
-/**
- * Colored soft shadow. `boxShadow` renders the same on iOS and Android under
- * the New Architecture, unlike `elevation`, which cannot be tinted.
- */
-export const softShadow = (color: string, offsetY = 10, blur = 24) =>
+/** `boxShadow` can be tinted and looks the same on both platforms. */
+export const shadow = (color: string, offsetY = 8, blur = 18) =>
   `0px ${offsetY}px ${blur}px 0px ${color}`;
+
+/** Lighter top edge that makes buttons and tiles look raised. */
+export const gloss = (opacity = 0.45) =>
+  `inset 0px 1.5px 1px 0px rgba(255, 255, 255, ${opacity})`;

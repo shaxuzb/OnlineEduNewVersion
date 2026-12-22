@@ -10,7 +10,6 @@
   },
   "include": ["App.tsx", "index.js", "src/**/*.ts", "src/**/*.tsx", "nativewind-env.d.ts"],
   "exclude": [
-    "[locale]/**",
     "android/**",
     "node_modules/**",
     "src/**/*.test.ts",

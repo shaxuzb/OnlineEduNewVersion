@@ -1,144 +1,135 @@
-import React, { memo, useEffect } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import Svg, { Circle } from "react-native-svg";
-import LinearGradient from "react-native-linear-gradient";
+import React, { memo, useEffect, useId } from "react";
+import { StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedProps,
   useSharedValue,
+  withDelay,
   withTiming,
 } from "react-native-reanimated";
-import { GradientStops } from "@/src/theme";
+import Svg, { Circle, Defs, LinearGradient, Stop } from "react-native-svg";
+import { s } from "@/src/theme";
+import AppText from "./AppText";
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
-const FILL_DURATION_MS = 900;
+const RADIUS = 40.5;
+const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 type ProgressRingProps = {
+  /** Design size at 390 wide. */
   size: number;
   /** 0–100. */
   percent: number;
-  strokeWidth: number;
-  haloColor: string;
-  trackColor: string;
-  fillColor: string;
-  coreGradient: GradientStops;
-  textColor: string;
+  /** Text in the middle: the percent unless something else matters more. */
+  value?: string;
+  caption?: string;
 };
 
-/**
- * Circular progress: a soft halo, a track with an animated arc, and a
- * gradient core holding the value. The arc animates on the UI thread.
- */
-const ProgressRing = ({
-  size,
-  percent,
-  strokeWidth,
-  haloColor,
-  trackColor,
-  fillColor,
-  coreGradient,
-  textColor,
-}: ProgressRingProps) => {
-  const clamped = Math.min(100, Math.max(0, percent));
-  const ringSize = size * 0.86;
-  const radius = (ringSize - strokeWidth) / 2;
-  const circumference = 2 * Math.PI * radius;
-  const coreSize = ringSize - strokeWidth * 2.6;
-
+/** White ring with a blue core and an amber arc that fills on mount. */
+const ProgressRing = ({ size, percent, value, caption }: ProgressRingProps) => {
+  const clamped = Math.min(100, Math.max(0, percent || 0));
+  const box = s(size);
   const progress = useSharedValue(0);
+  // Unique per ring: two rings on screen must not share gradients.
+  const id = useId().replace(/:/g, "");
+  const text = value ?? `${Math.round(clamped)}%`;
 
   useEffect(() => {
-    progress.value = withTiming(clamped / 100, {
-      duration: FILL_DURATION_MS,
-      easing: Easing.out(Easing.cubic),
-    });
+    progress.value = withDelay(
+      150,
+      withTiming(clamped / 100, {
+        duration: 900,
+        easing: Easing.out(Easing.cubic),
+      }),
+    );
   }, [clamped, progress]);
 
-  const animatedProps = useAnimatedProps(() => ({
-    strokeDashoffset: circumference * (1 - progress.value),
+  const arcProps = useAnimatedProps(() => ({
+    strokeDashoffset: CIRCUMFERENCE * (1 - progress.value),
   }));
 
   return (
     <View
-      style={[
-        styles.halo,
-        { width: size, height: size, borderRadius: size / 2 },
-        { backgroundColor: haloColor },
-      ]}
+      accessible
       accessibilityRole="progressbar"
+      accessibilityLabel={caption ? `${text}, ${caption}` : text}
       accessibilityValue={{ min: 0, max: 100, now: Math.round(clamped) }}
+      style={[styles.disc, { width: box, height: box, borderRadius: box / 2 }]}
     >
-      <View style={{ width: ringSize, height: ringSize }}>
-        <Svg width={ringSize} height={ringSize} style={StyleSheet.absoluteFill}>
-          <Circle
-            cx={ringSize / 2}
-            cy={ringSize / 2}
-            r={radius}
-            stroke={trackColor}
-            strokeWidth={strokeWidth}
-            fill="none"
-          />
+      <Svg
+        width={box}
+        height={box}
+        viewBox="0 0 100 100"
+        style={StyleSheet.absoluteFill}
+      >
+        <Defs>
+          <LinearGradient id={`${id}-track`} x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor="#FFFFFF" />
+            <Stop offset="1" stopColor="#D5E2FF" />
+          </LinearGradient>
+          <LinearGradient id={`${id}-core`} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#3D80FF" />
+            <Stop offset="1" stopColor="#1B58EC" />
+          </LinearGradient>
+        </Defs>
+        <Circle cx="50" cy="50" r="38" fill={`url(#${id}-core)`} />
+        <Circle
+          cx="50"
+          cy="50"
+          r={RADIUS}
+          stroke={`url(#${id}-track)`}
+          strokeWidth="7"
+          fill="none"
+        />
+        {clamped > 0 ? (
           <AnimatedCircle
-            cx={ringSize / 2}
-            cy={ringSize / 2}
-            r={radius}
-            stroke={fillColor}
-            strokeWidth={strokeWidth}
+            cx="50"
+            cy="50"
+            r={RADIUS}
+            stroke="#FFC238"
+            strokeWidth="7"
             strokeLinecap="round"
-            strokeDasharray={`${circumference} ${circumference}`}
-            animatedProps={animatedProps}
+            strokeDasharray={`${CIRCUMFERENCE} ${CIRCUMFERENCE}`}
+            animatedProps={arcProps}
             fill="none"
             // Start the arc at 12 o'clock.
             rotation={-90}
-            origin={`${ringSize / 2}, ${ringSize / 2}`}
+            origin="50, 50"
           />
-        </Svg>
-        <View style={styles.coreSlot}>
-          <LinearGradient
-            colors={coreGradient}
-            start={{ x: 0.2, y: 0 }}
-            end={{ x: 0.8, y: 1 }}
-            style={[
-              styles.core,
-              { width: coreSize, height: coreSize, borderRadius: coreSize / 2 },
-            ]}
-          >
-            <Text
-              style={[
-                styles.value,
-                { color: textColor, fontSize: coreSize * 0.32 },
-              ]}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-            >
-              {`${Math.round(clamped)}%`}
-            </Text>
-          </LinearGradient>
-        </View>
-      </View>
+        ) : null}
+      </Svg>
+      <AppText
+        size={size * 0.25}
+        weight="bold"
+        color="white"
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        style={styles.value}
+      >
+        {text}
+      </AppText>
+      {caption ? (
+        <AppText size={12.5} weight="semibold" color="white">
+          {caption}
+        </AppText>
+      ) : null}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  halo: {
+  disc: {
     alignItems: "center",
     justifyContent: "center",
-  },
-  coreSlot: {
-    ...StyleSheet.absoluteFillObject,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  core: {
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 8,
+    backgroundColor: "rgba(255, 255, 255, 0.62)",
+    boxShadow: "0px 14px 30px 0px rgba(8, 32, 140, 0.28)",
   },
   value: {
-    fontWeight: "800",
-    letterSpacing: -1,
+    maxWidth: "62%",
+    textShadowColor: "rgba(8, 32, 140, 0.35)",
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 5,
   },
 });
 

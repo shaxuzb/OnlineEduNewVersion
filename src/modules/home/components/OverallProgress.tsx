@@ -1,86 +1,48 @@
 import React, { memo } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import AppText from "@/src/components/ui/AppText";
+import Ball from "@/src/components/ui/Ball";
 import ProgressRing from "@/src/components/ui/ProgressRing";
 import SkeletonBlock from "@/src/components/ui/SkeletonBlock";
-import { BrandPalette, fontSize, space } from "@/src/theme";
+import { s } from "@/src/theme";
 
-type OverallProgressProps = {
-  percent: number;
-  isLoading: boolean;
-  size: number;
-  palette: BrandPalette;
-};
+type OverallProgressProps = { percent: number; isLoading: boolean };
 
-/** Small glowing spheres around the ring, as in the design. */
-const ORBS = [
-  { top: "6%", right: "2%", scale: 0.07 },
-  { bottom: "18%", left: "0%", scale: 0.06 },
-  { bottom: "14%", right: "0%", scale: 0.08 },
-] as const;
+const RING_SIZE = 134;
 
-const OverallProgress = ({
-  percent,
-  isLoading,
-  size,
-  palette,
-}: OverallProgressProps) => (
+const OverallProgress = ({ percent, isLoading }: OverallProgressProps) => (
   <View style={styles.container}>
-    <View style={{ width: size, height: size }}>
-      {ORBS.map(({ scale, ...position }, index) => (
-        <View
-          key={index}
-          pointerEvents="none"
-          style={[
-            styles.orb,
-            position,
-            {
-              width: size * scale,
-              height: size * scale,
-              borderRadius: size,
-              backgroundColor: palette.decoration,
-            },
-          ]}
-        />
-      ))}
+    <View>
       {isLoading ? (
         <SkeletonBlock
-          color={palette.glass.fill}
-          width={size}
-          height={size}
-          radius={size / 2}
+          color="rgba(255, 255, 255, 0.25)"
+          width={s(RING_SIZE)}
+          height={s(RING_SIZE)}
+          radius={s(RING_SIZE) / 2}
         />
       ) : (
-        <ProgressRing
-          size={size}
-          percent={percent}
-          strokeWidth={size * 0.07}
-          haloColor={palette.ring.halo}
-          trackColor={palette.ring.track}
-          fillColor={palette.ring.fill}
-          coreGradient={palette.ring.core}
-          textColor={palette.onBrand}
-        />
+        <ProgressRing size={RING_SIZE} percent={percent} />
       )}
+      <Ball size={11} style={styles.topBall} />
+      <Ball size={10} style={styles.leftBall} />
+      <Ball size={12} tone="violet" style={styles.rightBall} />
     </View>
-    <Text style={[styles.label, { color: palette.onBrand }]} numberOfLines={1}>
+    <AppText
+      weight="semibold"
+      color="white"
+      numberOfLines={1}
+      adjustsFontSizeToFit
+    >
       Umumiy progress
-    </Text>
+    </AppText>
   </View>
 );
 
 const styles = StyleSheet.create({
-  container: {
-    alignItems: "center",
-  },
-  orb: {
-    position: "absolute",
-    zIndex: 1,
-  },
-  label: {
-    marginTop: space.sm,
-    fontSize: fontSize.body,
-    fontWeight: "700",
-  },
+  container: { alignItems: "center", gap: s(12), marginTop: s(14) },
+  topBall: { top: s(2), right: -s(3) },
+  leftBall: { bottom: s(12), left: -s(8) },
+  rightBall: { bottom: s(4), right: -s(6) },
 });
 
 export default memo(OverallProgress);

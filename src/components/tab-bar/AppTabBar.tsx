@@ -1,20 +1,33 @@
-import React, { memo, useCallback, useContext } from "react";
-import { LayoutChangeEvent, StyleSheet, View } from "react-native";
+import React, { memo, useCallback, useContext, useEffect } from "react";
+import {
+  LayoutChangeEvent,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import {
   BottomTabBarHeightCallbackContext,
   BottomTabBarProps,
 } from "@react-navigation/bottom-tabs";
-import { radius, softShadow, space, useBrandPalette } from "@/src/theme";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from "react-native-reanimated";
+import { s, shadow, usePalette } from "@/src/theme";
 import {
-  CENTER_BUTTON_RISE,
-  TAB_BAR_BOTTOM_GAP,
+  CENTER_RISE,
+  getTabBarBottomGap,
   TAB_BAR_HEIGHT,
+  TAB_BAR_MAX_WIDTH,
+  TAB_BAR_SIDE_GAP,
 } from "./metrics";
 import TabBarCenterButton from "./TabBarCenterButton";
 import TabBarItem from "./TabBarItem";
+import TabBarSurface from "./TabBarSurface";
 import type { TabRoute } from "./types";
 
-const MAX_BAR_WIDTH = 640;
+const PILL_INSET = s(6);
 
 type AppTabBarProps = BottomTabBarProps & {
   /** Route rendered as the raised round button instead of a regular tab. */
@@ -31,14 +44,13 @@ const getLabel = (
 };
 
 /**
- * Floating rounded tab bar with a raised center action. Icons, badges, labels
- * and tab-press listeners still come from each screen's options, so the
- * navigator keeps owning behavior and this component only owns the look.
+ * Floating tab bar with a raised center action and a pill that slides to the
+ * active tab. Icons, badges, labels and tab-press listeners come from each
+ * screen's options, so the navigator keeps owning behavior.
  *
- * The bar floats over the scene (scenes get matching bottom padding from the
- * navigator). Its row is as tall as the raised button, so the whole button is
- * inside its parent's bounds and stays tappable on Android; the white surface
- * is a separate layer that starts below the rise.
+ * The bar floats over the scene and reports its height; screens read it with
+ * `useBottomInset`. Its row is as tall as the raised button, so the whole
+ * button stays inside its parent's bounds and is tappable on Android.
  */
 const AppTabBar = ({
   state,
@@ -47,14 +59,32 @@ const AppTabBar = ({
   insets,
   centerRouteName,
 }: AppTabBarProps) => {
-  const palette = useBrandPalette();
+  const palette = usePalette();
+  const { width: windowWidth } = useWindowDimensions();
   const reportHeight = useContext(BottomTabBarHeightCallbackContext);
   const focusedKey = state.routes[state.index]?.key;
+  const hasCenter = state.routes.some(({ name }) => name === centerRouteName);
+  const width = Math.min(windowWidth - TAB_BAR_SIDE_GAP * 2, TAB_BAR_MAX_WIDTH);
+  const slotWidth = width / state.routes.length;
+  const pillX = slotWidth * state.index;
+  const pillOffset = useSharedValue(pillX);
+
+  useEffect(() => {
+    pillOffset.value = withSpring(pillX, {
+      damping: 20,
+      stiffness: 220,
+      mass: 0.7,
+    });
+  }, [pillOffset, pillX]);
+
+  const pillStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: pillOffset.value }],
+  }));
 
   const handleLayout = useCallback(
     (event: LayoutChangeEvent) => {
-      // Only the surface counts; the rise overlaps the scene on purpose.
-      reportHeight?.(event.nativeEvent.layout.height - CENTER_BUTTON_RISE);
+      // Only the bar counts; the raised button overlaps the scene on purpose.
+      reportHeight?.(event.nativeEvent.layout.height - CENTER_RISE);
     },
     [reportHeight],
   );
@@ -87,19 +117,21 @@ const AppTabBar = ({
       onLayout={handleLayout}
       style={[
         styles.container,
-        { paddingBottom: insets.bottom + TAB_BAR_BOTTOM_GAP },
+        { paddingBottom: getTabBarBottomGap(insets.bottom) },
       ]}
     >
-      <View pointerEvents="box-none" style={styles.row}>
-        <View
+      <View pointerEvents="box-none" style={[styles.row, { width }]}>
+        <TabBarSurface width={width} withBump={hasCenter} />
+        <Animated.View
           pointerEvents="none"
           style={[
-            styles.surface,
+            styles.pill,
             {
-              backgroundColor: palette.tabBar.background,
-              borderColor: palette.tabBar.border,
-              boxShadow: softShadow(palette.tabBar.shadow, 10, 30),
+              width: slotWidth - PILL_INSET,
+              backgroundColor: palette.tabBar.pill,
+              boxShadow: shadow(palette.shadow, 6, 14),
             },
+            pillStyle,
           ]}
         />
         {state.routes.map((route, index) => {
@@ -112,7 +144,6 @@ const AppTabBar = ({
                 key={route.key}
                 route={route}
                 label={label}
-                palette={palette}
                 accessibilityLabel={options.tabBarAccessibilityLabel}
                 onPressRoute={pressRoute}
                 onLongPressRoute={longPressRoute}
@@ -126,7 +157,6 @@ const AppTabBar = ({
               route={route}
               label={label}
               focused={state.index === index}
-              palette={palette}
               badge={options.tabBarBadge}
               accessibilityLabel={options.tabBarAccessibilityLabel}
               renderIcon={options.tabBarIcon}
@@ -146,24 +176,15 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    paddingHorizontal: space.sm,
+    alignItems: "center",
   },
-  row: {
-    flexDirection: "row",
-    alignSelf: "center",
-    width: "100%",
-    maxWidth: MAX_BAR_WIDTH,
-    height: TAB_BAR_HEIGHT + CENTER_BUTTON_RISE,
-    paddingHorizontal: space.xxs,
-  },
-  surface: {
+  row: { flexDirection: "row", height: TAB_BAR_HEIGHT + CENTER_RISE },
+  pill: {
     position: "absolute",
-    top: CENTER_BUTTON_RISE,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    borderRadius: radius.xl,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    top: CENTER_RISE + PILL_INSET,
+    bottom: PILL_INSET,
+    left: PILL_INSET / 2,
+    borderRadius: s(22),
   },
 });
 

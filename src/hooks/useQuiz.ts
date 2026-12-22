@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { quizService } from "../services/quizService";
-import { QuizAttemptSubmission } from "../services/quizAttemptUtils";
-import { useAuth } from "../context/AuthContext";
+import { quizService } from "@/src/services/quiz/quizService";
+import { QuizAttemptSubmission } from "@/src/services/quiz/quizAttemptUtils";
+import { useAuth } from "@/src/context/AuthContext";
 
 export const quizKeys = {
   themeTest: (testId: number) => ["themeTest", testId] as const,
@@ -9,6 +9,10 @@ export const quizKeys = {
   testPdf: (testId: number) => ["testPdf", testId] as const,
   quizResults: (userId: number, themeId: number) =>
     ["quizResults", userId, themeId] as const,
+  quizResultById: (resultId: number) =>
+    ["quizResults", "attempt", resultId] as const,
+  mockQuizResultById: (resultId: number) =>
+    ["mockQuizResults", "attempt", resultId] as const,
   quizResultsHistory: (userId: number, themeId: number) =>
     ["quizResultsHistory", userId, themeId] as const,
   mockQuizResults: (userId: number, mockTestId: number) =>
@@ -58,9 +62,8 @@ export function useSubmitTestResults() {
       return quizService.submitTestResults(submissionData, userId);
     },
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: ["quizResults"],
-      });
+      queryClient.invalidateQueries({ queryKey: ["quizResults"] });
+      queryClient.invalidateQueries({ queryKey: ["quizResultsHistory"] });
       queryClient.invalidateQueries({
         queryKey: quizKeys.themeTest(variables.testId),
       });
@@ -81,6 +84,7 @@ export function useSubmitMockTestResults() {
     },
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ["mockQuizResults"] });
+      queryClient.invalidateQueries({ queryKey: ["mockQuizResultsHistory"] });
       queryClient.invalidateQueries({
         queryKey: quizKeys.mockTest(variables.testId),
       });
@@ -88,19 +92,38 @@ export function useSubmitMockTestResults() {
   });
 }
 
-export function useQuizResults(userId: number, themeId: number) {
+/** The latest result of a theme, or the attempt picked in the history. */
+export function useQuizResults(
+  userId: number,
+  themeId: number,
+  resultId?: number,
+) {
   return useQuery({
-    queryKey: quizKeys.quizResults(userId, themeId),
-    queryFn: () => quizService.getQuizResults(userId, themeId),
-    enabled: !!userId && !!themeId,
+    queryKey: resultId
+      ? quizKeys.quizResultById(resultId)
+      : quizKeys.quizResults(userId, themeId),
+    queryFn: ({ signal }) =>
+      resultId
+        ? quizService.getQuizResultById(resultId, signal)
+        : quizService.getQuizResults(userId, themeId, signal),
+    enabled: resultId ? true : !!userId && !!themeId,
   });
 }
 
-export function useMockQuizResults(userId: number, mockTestId: number) {
+export function useMockQuizResults(
+  userId: number,
+  mockTestId: number,
+  resultId?: number,
+) {
   return useQuery({
-    queryKey: quizKeys.mockQuizResults(userId, mockTestId),
-    queryFn: () => quizService.getMockQuizResults(userId, mockTestId),
-    enabled: !!userId && !!mockTestId,
+    queryKey: resultId
+      ? quizKeys.mockQuizResultById(resultId)
+      : quizKeys.mockQuizResults(userId, mockTestId),
+    queryFn: ({ signal }) =>
+      resultId
+        ? quizService.getMockQuizResultById(resultId, signal)
+        : quizService.getMockQuizResults(userId, mockTestId, signal),
+    enabled: resultId ? true : !!userId && !!mockTestId,
   });
 }
 
@@ -113,10 +136,7 @@ export function useQuizResultsHistory(userId: number, themeId: number) {
   });
 }
 
-export function useMockQuizResultsHistory(
-  userId: number,
-  mockTestId: number,
-) {
+export function useMockQuizResultsHistory(userId: number, mockTestId: number) {
   return useQuery({
     queryKey: quizKeys.mockQuizResultsHistory(userId, mockTestId),
     queryFn: () => quizService.getMockQuizResultsHistory(userId, mockTestId),

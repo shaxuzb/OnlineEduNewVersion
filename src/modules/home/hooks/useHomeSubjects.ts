@@ -2,13 +2,10 @@ import { useMemo } from "react";
 import { useCurrentUserId } from "@/src/hooks/useQuiz";
 import { useStatistics } from "@/src/hooks/useStatistics";
 import { SubjectStatistic } from "@/src/types";
-import {
-  getSubjectAppearance,
-  SubjectAppearance,
-} from "../constants/subjectAppearance";
+import { getSubjectLook, SubjectLook } from "@/src/theme";
 
 export type HomeSubject = SubjectStatistic & {
-  appearance: SubjectAppearance;
+  look: SubjectLook;
 };
 
 const EMPTY: HomeSubject[] = [];
@@ -23,11 +20,7 @@ export const useHomeSubjects = () => {
 
     return data.map((subject, index) => ({
       ...subject,
-      appearance: getSubjectAppearance(
-        subject.subjectCode,
-        subject.subjectName,
-        index,
-      ),
+      look: getSubjectLook(subject.subjectCode, subject.subjectName, index),
     }));
   }, [data]);
 

@@ -1,0 +1,52 @@
+import { alertService } from "@/src/components/alert/alertService";
+
+/** Asks before the user leaves a running test. */
+export const confirmLeaveTest = (onLeave: () => void) =>
+  alertService.open({
+    type: "warning",
+    title: "Testni tark etish",
+    description:
+      "Haqiqatan ham testni tark etmoqchimisiz? Belgilangan javoblar saqlanmaydi.",
+    cancelText: "Qolish",
+    okText: "Chiqish",
+    okVariant: "danger",
+    onOk: onLeave,
+  });
+
+/** Shows how many questions are answered and asks before submitting. */
+export const confirmFinishTest = (
+  totalQuestions: number,
+  answeredQuestions: number,
+  onConfirm: () => void,
+) => {
+  const unanswered = Math.max(totalQuestions - answeredQuestions, 0);
+  alertService.open({
+    art: "target",
+    title: "Testni yakunlaysizmi?",
+    description: `${totalQuestions} ta savoldan ${answeredQuestions} tasiga javob berdingiz.${
+      unanswered > 0 ? `\n${unanswered} ta savol javobsiz qoldi.` : ""
+    }`,
+    cancelText: "Davom etish",
+    okText: "Yakunlash",
+    onOk: onConfirm,
+  });
+};
+
+export const alertSubmitFailed = (onRetry: () => void, message?: string) =>
+  alertService.open({
+    type: "error",
+    title: "Natija yuborilmadi",
+    description: `${
+      message ?? "Internet aloqasini tekshirib, qayta urinib ko‘ring."
+    }\nBelgilagan javoblaringiz saqlanib turibdi.`,
+    cancelText: "Yopish",
+    okText: "Qayta urinish",
+    onOk: onRetry,
+  });
+
+export const alertUserMissing = () =>
+  alertService.open({
+    type: "error",
+    description: "Foydalanuvchi ma’lumotlari topilmadi. Qayta kirib ko‘ring.",
+    showCancel: false,
+  });

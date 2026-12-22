@@ -1,9 +1,8 @@
-import React from 'react';
-import {QueryClientProvider } from '@tanstack/react-query';
-import { queryClient } from '../utils/helpers/queryClient';
+import React from "react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { queryClient } from "@/src/utils/helpers/queryClient";
 
 // Create a client
-
 
 interface QueryProviderProps {
   children: React.ReactNode;
@@ -11,8 +10,6 @@ interface QueryProviderProps {
 
 export const QueryProvider: React.FC<QueryProviderProps> = ({ children }) => {
   return (
-    <QueryClientProvider client={queryClient}>
-      {children}
-    </QueryClientProvider>
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
 };

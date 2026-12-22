@@ -9,8 +9,8 @@ import React, {
 } from "react";
 import { Appearance, ColorSchemeName } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Theme, ThemeMode } from "../types";
-import { lightTheme, darkTheme } from "../constants/theme";
+import { Theme, ThemeMode } from "@/src/types";
+import { lightTheme, darkTheme } from "@/src/constants/theme";
 
 interface ThemeContextType {
   theme: Theme;
@@ -63,7 +63,9 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
   // Listen to system theme change
   useEffect(() => {
     const subscription = Appearance.addChangeListener(({ colorScheme }) => {
-      setSystemColorScheme((prev) => (prev === colorScheme ? prev : colorScheme));
+      setSystemColorScheme((prev) =>
+        prev === colorScheme ? prev : colorScheme,
+      );
     });
 
     return () => subscription.remove();

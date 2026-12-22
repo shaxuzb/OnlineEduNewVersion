@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { fetchGeoByIP } from "../utils/helpers/geo";
+import { fetchGeoByIP } from "@/src/utils/helpers/geo";
 
 type GeoResult = {
   country_code: string | null;

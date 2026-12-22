@@ -1,120 +1,76 @@
-import React, { memo, useCallback } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import React, { memo } from "react";
+import { StyleSheet, View } from "react-native";
 import LinearGradient from "react-native-linear-gradient";
-import { FontAwesome6 } from "@expo/vector-icons";
-import { moderateScale } from "react-native-size-matters";
-import PressableScale from "@/src/components/ui/PressableScale";
-import { BrandPalette, softShadow } from "@/src/theme";
-import {
-  CENTER_BUTTON_HALO,
-  CENTER_BUTTON_RISE,
-  CENTER_BUTTON_SIZE,
-  TAB_BAR_HEIGHT,
-  TAB_ICON_SIZE,
-  TAB_LABEL_SIZE,
-} from "./metrics";
+import { gloss, s, shadow, usePalette } from "@/src/theme";
+import AppText from "../ui/AppText";
+import Icon from "../ui/Icon";
+import PressableScale from "../ui/PressableScale";
+import { CENTER_BUTTON_SIZE, TAB_LABEL_SIZE } from "./metrics";
 import type { TabRoute } from "./types";
 
-const HALO_SIZE = CENTER_BUTTON_SIZE + CENTER_BUTTON_HALO * 2;
+const HALO = s(5);
+const HALO_SIZE = CENTER_BUTTON_SIZE + HALO * 2;
 
 type TabBarCenterButtonProps = {
   route: TabRoute;
   label: string;
-  palette: BrandPalette;
   accessibilityLabel?: string;
   onPressRoute: (route: TabRoute) => void;
   onLongPressRoute: (route: TabRoute) => void;
 };
 
-/**
- * Raised round action in the middle of the bar ("Sotib olish"). The label
- * uses the same layout as the regular tabs, so all labels share a baseline;
- * the button itself floats above it.
- */
+/** Raised round action in the middle of the bar ("Sotib olish"). */
 const TabBarCenterButton = ({
   route,
   label,
-  palette,
   accessibilityLabel,
   onPressRoute,
   onLongPressRoute,
 }: TabBarCenterButtonProps) => {
-  const onPress = useCallback(() => onPressRoute(route), [onPressRoute, route]);
-  const onLongPress = useCallback(
-    () => onLongPressRoute(route),
-    [onLongPressRoute, route],
-  );
+  const palette = usePalette();
+  const colors = palette.buttons.primary;
 
   return (
     <PressableScale
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
-      onPress={onPress}
-      onLongPress={onLongPress}
-      pressedScale={0.94}
+      onPress={() => onPressRoute(route)}
+      onLongPress={() => onLongPressRoute(route)}
+      pressedScale={0.93}
       style={styles.slot}
     >
-      <View style={styles.content}>
-        {/* Keeps the label on the same line as the other tabs. */}
-        <View style={styles.iconSpacer} />
-        <Text
-          style={[styles.label, { color: palette.tabBar.inactive }]}
-          numberOfLines={1}
-        >
-          {label}
-        </Text>
-      </View>
       <View
-        pointerEvents="none"
         style={[
           styles.halo,
           {
-            backgroundColor: palette.tabBar.background,
-            boxShadow: softShadow(palette.tabBar.shadow, 6, 16),
+            backgroundColor: palette.tabBar.surface[0],
+            boxShadow: shadow(colors.glow, 6, 16),
           },
         ]}
       >
         <LinearGradient
-          colors={palette.tabBar.centerGradient}
-          start={{ x: 0.2, y: 0 }}
-          end={{ x: 0.8, y: 1 }}
-          style={styles.button}
+          colors={colors.gradient}
+          style={[styles.button, { boxShadow: gloss(0.5) }]}
         >
-          <FontAwesome6
-            name="plus"
-            size={CENTER_BUTTON_SIZE * 0.44}
-            color="#FFFFFF"
-          />
+          <Icon name="plus" size={26} color="#FFFFFF" strokeWidth={2.6} />
         </LinearGradient>
       </View>
+      <AppText
+        size={TAB_LABEL_SIZE}
+        weight="semibold"
+        color={palette.tabBar.label}
+        numberOfLines={1}
+        style={styles.label}
+      >
+        {label}
+      </AppText>
     </PressableScale>
   );
 };
 
 const styles = StyleSheet.create({
-  slot: {
-    flex: 1,
-  },
-  content: {
-    marginTop: CENTER_BUTTON_RISE,
-    height: TAB_BAR_HEIGHT,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: moderateScale(7),
-  },
-  iconSpacer: {
-    height: TAB_ICON_SIZE,
-  },
-  label: {
-    marginTop: moderateScale(3),
-    fontSize: TAB_LABEL_SIZE,
-    fontWeight: "600",
-    letterSpacing: -0.1,
-  },
+  slot: { flex: 1, alignItems: "center", paddingTop: s(1) },
   halo: {
-    position: "absolute",
-    top: 0,
-    alignSelf: "center",
     width: HALO_SIZE,
     height: HALO_SIZE,
     borderRadius: HALO_SIZE / 2,
@@ -128,6 +84,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  label: { marginTop: s(5) },
 });
 
 export default memo(TabBarCenterButton);

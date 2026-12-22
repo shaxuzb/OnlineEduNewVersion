@@ -4,38 +4,38 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import NetInfo from "@react-native-community/netinfo";
 import { AppState, Platform } from "react-native";
 import { HubConnection, HubConnectionState } from "@microsoft/signalr";
-import { useAuth } from "../context/AuthContext";
-import { chatKeys } from "../hooks/useChat";
-import { ChatMessage } from "../types";
+import { useAuth } from "@/src/context/AuthContext";
+import { chatKeys } from "@/src/hooks/useChat";
+import { ChatMessage } from "@/src/types";
 import {
   ChatUnreadState,
   emptyChatUnreadState,
   mergeIncomingMessage,
   normalizeIncomingMessage,
   normalizeUnreadPayload,
-} from "../services/chatRealtimeUtils";
-import { chatService } from "../services/chatService";
+} from "@/src/services/chat/chatRealtimeUtils";
+import { chatService } from "@/src/services/chat/chatService";
 import {
   createChatRealtimeConnection,
   getChatReconnectDelay,
   shouldAttemptChatConnection,
   shouldRefreshCurrentPlanOnResume,
   shouldSuspendNotificationsHub,
-} from "../services/chatRealtimeService";
-import { isChatScreenVisible } from "../services/chatPresenceService";
+} from "@/src/services/chat/chatRealtimeService";
+import { isChatScreenVisible } from "@/src/services/chat/chatPresenceService";
 import {
   configureChatNotifications,
   showChatMessageNotification,
   showPaymentSuccessNotification,
-} from "../services/chatNotificationService";
-import { shouldShowChatNotification } from "../services/chatNotificationUtils";
+} from "@/src/services/chat/chatNotificationService";
+import { shouldShowChatNotification } from "@/src/services/chat/chatNotificationUtils";
 import {
   getPaymentNotificationKey,
   isSuccessfulPaymentNotification,
   normalizePaymentNotification,
   paymentNotificationCountKey,
-} from "../services/paymentNotificationUtils";
-import { isNetworkUsable } from "../services/networkState";
+} from "@/src/services/notifications/paymentNotificationUtils";
+import { isNetworkUsable } from "@/src/services/api/networkState";
 
 interface ChatRealtimeProviderProps {
   children: ReactNode;
@@ -160,8 +160,9 @@ export const ChatRealtimeProvider: React.FC<ChatRealtimeProviderProps> = ({
       if (eventKey) {
         processedPaymentNotificationKeys.add(eventKey);
         if (processedPaymentNotificationKeys.size > 50) {
-          const oldestKey = processedPaymentNotificationKeys.values().next()
-            .value;
+          const oldestKey = processedPaymentNotificationKeys
+            .values()
+            .next().value;
           if (typeof oldestKey === "string") {
             processedPaymentNotificationKeys.delete(oldestKey);
           }

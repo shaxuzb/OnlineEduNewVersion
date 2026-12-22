@@ -9,12 +9,10 @@ import React, {
 } from "react";
 import * as SecureStore from "expo-secure-store";
 import { isAxiosError } from "axios";
-import { AuthToken, AuthUserData, UserSubscription } from "../types";
-import {
-  subscribeToAuthInvalidation,
-} from "../services/AxiosService";
-import { authService } from "../services/authService";
-import { queryClient } from "../utils/helpers/queryClient";
+import { AuthToken, AuthUserData, UserSubscription } from "@/src/types";
+import { subscribeToAuthInvalidation } from "@/src/services/api/AxiosService";
+import { authService } from "@/src/services/auth/authService";
+import { queryClient } from "@/src/utils/helpers/queryClient";
 import { useQuery } from "@tanstack/react-query";
 interface AuthContextType {
   user: AuthUserData | null;

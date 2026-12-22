@@ -1,11 +1,6 @@
 import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import PurchaseScreen from "../screens/purchases/PurchaseScreen";
-import { moderateScale } from "react-native-size-matters";
-import CheckoutScreen from "../screens/purchases/CheckoutScreen";
-import CreditCardScreen from "../screens/purchases/CreditCardScreen";
-import OTPCardVerification from "../screens/purchases/OTPCardVerification";
-import PurchasePriceScreen from "../screens/purchases/PurchasePriceScreen";
+import { purchaseScreens } from "@/src/modules/purchases";
 import { PurchaseStackParamList } from "./purchaseTypes";
 
 const Stack = createNativeStackNavigator<PurchaseStackParamList>();
@@ -16,38 +11,26 @@ export const PurchaseStack = React.memo(function PurchaseStack() {
       screenOptions={{
         animation: "ios_from_right",
         freezeOnBlur: false,
-        headerTitleAlign: "center",
-        headerTitleStyle: {
-          fontSize: +moderateScale(18).toFixed(0),
-        },
+        headerShown: false,
       }}
     >
       <Stack.Screen
         name="PurchaseScreen"
-        options={{
-          headerShown: true,
-          headerBackButtonDisplayMode: "minimal",
-          headerTitle: "Obuna rejalarini tanlash",
-        }}
-        component={PurchaseScreen}
+        getComponent={purchaseScreens.PurchaseScreen}
       />
       <Stack.Screen
         name="PurchasePrice"
-        options={{
-          headerShown: true,
-          headerTitle: "Kurs sotib olish",
-        }}
-        component={PurchasePriceScreen}
+        getComponent={purchaseScreens.PurchasePrice}
       />
-      <Stack.Screen name="Checkout" component={CheckoutScreen} />
+      <Stack.Screen name="Checkout" getComponent={purchaseScreens.Checkout} />
       <Stack.Screen
         name="CreditCardScreen"
-        component={CreditCardScreen}
+        getComponent={purchaseScreens.CreditCardScreen}
         options={{ animation: "slide_from_bottom" }}
       />
       <Stack.Screen
         name="OTPCardVerification"
-        component={OTPCardVerification}
+        getComponent={purchaseScreens.OTPCardVerification}
         options={{ animation: "slide_from_bottom" }}
       />
     </Stack.Navigator>

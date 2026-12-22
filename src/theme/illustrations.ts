@@ -1,0 +1,33 @@
+/** 3D art of the brand. The PNG originals are in app-images/new-3d. */
+export const illustrations = {
+  algebra: require("@/src/assets/images/3d/algebra.webp"),
+  badgeAlgebra: require("@/src/assets/images/3d/b-algebra.webp"),
+  badgeGeometriya: require("@/src/assets/images/3d/b-geometriya.webp"),
+  badgeMajburiy: require("@/src/assets/images/3d/b-majburiy.webp"),
+  badgeSertifikat: require("@/src/assets/images/3d/b-sertifikat.webp"),
+  geometriya: require("@/src/assets/images/3d/geometriya.webp"),
+  logo: require("@/src/assets/images/3d/logo.webp"),
+  majburiy: require("@/src/assets/images/3d/majburiy.webp"),
+  bell: require("@/src/assets/images/3d/o-bell.webp"),
+  bookmark: require("@/src/assets/images/3d/o-bookmark.webp"),
+  card: require("@/src/assets/images/3d/o-card.webp"),
+  chart: require("@/src/assets/images/3d/o-chart.webp"),
+  chat: require("@/src/assets/images/3d/o-chat.webp"),
+  clock: require("@/src/assets/images/3d/o-clock.webp"),
+  crown: require("@/src/assets/images/3d/o-crown.webp"),
+  done: require("@/src/assets/images/3d/o-done.webp"),
+  folder: require("@/src/assets/images/3d/o-folder.webp"),
+  key: require("@/src/assets/images/3d/o-key.webp"),
+  lock: require("@/src/assets/images/3d/o-lock.webp"),
+  notebook: require("@/src/assets/images/3d/o-notebook.webp"),
+  phone: require("@/src/assets/images/3d/o-phone.webp"),
+  shield: require("@/src/assets/images/3d/o-shield.webp"),
+  target: require("@/src/assets/images/3d/o-target.webp"),
+  test: require("@/src/assets/images/3d/o-test.webp"),
+  trophy: require("@/src/assets/images/3d/o-trophy.webp"),
+  user: require("@/src/assets/images/3d/o-user.webp"),
+  sertifikat: require("@/src/assets/images/3d/sertifikat.webp"),
+  star: require("@/src/assets/images/3d/star.webp"),
+} as const;
+
+export type IllustrationName = keyof typeof illustrations;

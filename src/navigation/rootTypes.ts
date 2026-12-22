@@ -4,6 +4,10 @@ import type { PurchaseStackParamList } from "./purchaseTypes";
 
 export type CertificateTestMode = "timed" | "untimed";
 
+/**
+ * `resultId` on the results and solution screens opens one attempt from the
+ * history. Without it they show the latest attempt.
+ */
 export type RootStackParamList = {
   MainTabs: NavigatorScreenParams<MainTabParamList> | undefined;
   Chat: undefined;
@@ -56,6 +60,7 @@ export type RootStackParamList = {
     userId: number;
     themeId: number;
     mavzu?: string;
+    resultId?: number;
   };
   MockQuizScreen: {
     mockTestId: number;
@@ -66,11 +71,13 @@ export type RootStackParamList = {
     mockTestId: number;
     userId: number;
     mockTestName: string;
+    resultId?: number;
   };
   MockQuizSolution: {
     mockTestId: number;
     userId: number;
     mockTestName: string;
+    resultId?: number;
   };
   MockQuizResultsHistory: {
     mockTestId: number;
@@ -82,6 +89,7 @@ export type RootStackParamList = {
     userId: number;
     themeId: number;
     mavzu?: string;
+    resultId?: number;
   };
   QuizResultsHistorySertificate: {
     userId: number;
@@ -94,6 +102,7 @@ export type RootStackParamList = {
     testId: number;
     mavzu: string;
     percent: number | string;
+    resultId?: number;
   };
   QuizSolutionSertificate: {
     themeId: number;
@@ -101,6 +110,7 @@ export type RootStackParamList = {
     testId: number;
     mavzu: string;
     percent: number | string;
+    resultId?: number;
   };
   Profile: undefined;
   PersonalInfo: undefined;

@@ -37,3 +37,8 @@ yarn-error.*
 
 # typescript
 *.tsbuildinfo
+
+# Screenshots of a real account and local design drafts
+app-images/ui-screens/
+app-images/ui-3d/
+app-images/kerakli-rasmlar.png
