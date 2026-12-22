@@ -68,10 +68,20 @@ react {
  */
 def enableProguardInReleaseBuilds = (findProperty('android.enableProguardInReleaseBuilds') ?: false).toBoolean()
 
-def releaseStoreFile = findProperty('MYAPP_UPLOAD_STORE_FILE')
-def releaseStorePassword = findProperty('MYAPP_UPLOAD_STORE_PASSWORD')
-def releaseKeyAlias = findProperty('MYAPP_UPLOAD_KEY_ALIAS')
-def releaseKeyPassword = findProperty('MYAPP_UPLOAD_KEY_PASSWORD')
+// Signing values come from android/keystore.properties, which is not in git.
+// A build server can pass them as Gradle properties instead (-P or
+// ORG_GRADLE_PROJECT_*).
+def keystoreProperties = new Properties()
+def keystorePropertiesFile = rootProject.file('keystore.properties')
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withInputStream { stream -> keystoreProperties.load(stream) }
+}
+def signingValue = { String name -> keystoreProperties.getProperty(name) ?: findProperty(name) }
+
+def releaseStoreFile = signingValue('MYAPP_UPLOAD_STORE_FILE')
+def releaseStorePassword = signingValue('MYAPP_UPLOAD_STORE_PASSWORD')
+def releaseKeyAlias = signingValue('MYAPP_UPLOAD_KEY_ALIAS')
+def releaseKeyPassword = signingValue('MYAPP_UPLOAD_KEY_PASSWORD')
 def hasReleaseSigning = [
     releaseStoreFile,
     releaseStorePassword,
