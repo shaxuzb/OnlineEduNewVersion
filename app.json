@@ -6,22 +6,8 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "mathme",
-    "platforms": [
-      "ios",
-      "android"
-    ],
+    "platforms": ["ios", "android"],
     "userInterfaceStyle": "automatic",
-    "splash": {
-      "image": "./assets/images/logo.png",
-      "dark": {
-        "image": "./assets/images/logo.png",
-        "backgroundColor": "#2A39C5",
-        "resizeMode": "contain"
-      },
-      "resizeMode": "contain",
-      "backgroundColor": "#2A39C5",
-      "imageWidth": 150
-    },
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.rbsx.mathmeeducation",
@@ -46,6 +32,19 @@
     },
     "plugins": [
       "expo-dev-client",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/splash-logo.png",
+          "imageWidth": 180,
+          "resizeMode": "contain",
+          "backgroundColor": "#1B5AEB",
+          "dark": {
+            "image": "./assets/images/splash-logo.png",
+            "backgroundColor": "#173B98"
+          }
+        }
+      ],
       "expo-secure-store",
       "expo-notifications",
       [

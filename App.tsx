@@ -1,7 +1,7 @@
 import "./src/utils/suppressWarnings";
-import React, { useEffect } from "react";
+import React, { useCallback, useState } from "react";
 import AppNavigation from "./src/navigation/AppNavigation";
-import { AuthProvider } from "./src/context/AuthContext";
+import { AuthProvider, useAuth } from "./src/context/AuthContext";
 import { BookmarkProvider } from "./src/context/BookmarkContext";
 import { ThemeProvider } from "./src/context/ThemeContext";
 import ThemeStatusBar from "./src/components/system/ThemeStatusBar";
@@ -14,13 +14,21 @@ import {
 } from "./src/modules/app-update";
 import AppToast from "./src/components/feedback/AppToast";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import AppSplash from "./src/components/splash/AppSplash";
+import { NATIVE_FADE_MS } from "./src/components/splash/constants";
 import AlertHost from "./src/components/alert/AlertHost";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { enableScreens } from "react-native-screens";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
 enableScreens(true);
-SplashScreen.preventAutoHideAsync();
+void SplashScreen.preventAutoHideAsync();
+SplashScreen.setOptions({ duration: NATIVE_FADE_MS, fade: true });
+
+/** Covers the app until the saved session is read. */
+const LaunchSplash = ({ onFinish }: { onFinish: () => void }) => (
+  <AppSplash isReady={!useAuth().isLoading} onFinish={onFinish} />
+);
 
 export default function App() {
   const { versionInfo, showUpdateSheet, setShowUpdateSheet, dismissUpdate } =
@@ -28,9 +36,8 @@ export default function App() {
   const handleUpdateLater = () => {
     dismissUpdate();
   };
-  useEffect(() => {
-    SplashScreen.hideAsync();
-  }, []);
+  const [isLaunching, setIsLaunching] = useState(true);
+  const finishLaunch = useCallback(() => setIsLaunching(false), []);
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <KeyboardProvider>
@@ -47,12 +54,13 @@ export default function App() {
                     {/* Update Notification Bottom Sheet */}
                     {versionInfo && (
                       <UpdateNotificationSheet
-                        visible={showUpdateSheet}
+                        visible={showUpdateSheet && !isLaunching}
                         versionInfo={versionInfo}
                         onClose={() => setShowUpdateSheet(false)}
                         onUpdateLater={handleUpdateLater}
                       />
                     )}
+                    {isLaunching && <LaunchSplash onFinish={finishLaunch} />}
                   </SafeAreaProvider>
                 </BookmarkProvider>
               </ChatRealtimeProvider>

@@ -2,7 +2,6 @@ import NetInfo from "@react-native-community/netinfo";
 import { DefaultTheme, NavigationContainer } from "@react-navigation/native";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
-import LoadingScreen from "@/src/components/feedback/LoadingScreen";
 import NoConnection from "@/src/components/feedback/NoConnection";
 import { useAuth } from "@/src/context/AuthContext";
 import { useTheme } from "@/src/context/ThemeContext";
@@ -49,9 +48,8 @@ export default function AppNavigation() {
     applyNetworkState(await NetInfo.fetch());
   }, [applyNetworkState]);
 
-  if (isLoading) {
-    return <LoadingScreen />;
-  }
+  // The launch splash covers the app until the session is read.
+  if (isLoading) return null;
 
   return (
     <View style={{ flex: 1 }}>

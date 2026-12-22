@@ -21,6 +21,7 @@ src/
 │   ├── layout/                 # Screen: gradient header, sheet, footer
 │   ├── ui/                     # Primitives: AppText, Button, Card, Art, Appear, Icon…
 │   ├── feedback/               # Loading, empty, error, no connection
+│   ├── splash/                 # Launch animation, continues the native splash
 │   ├── alert/  dialog/  modals/  results/  pdf/  tab-bar/  system/
 ├── hooks/                      # Shared hooks: useQuiz, useStatistics, useScreenProtection…
 ├── services/                   # Shared API, by domain: api, auth, chat, media, quiz, statistics
