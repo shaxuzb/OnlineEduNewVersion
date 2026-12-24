@@ -26,6 +26,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WebView, WebViewMessageEvent } from "react-native-webview";
 import AppText from "@/src/components/ui/AppText";
 import Button from "@/src/components/ui/Button";
+import { useTheme } from "@/src/context/ThemeContext";
 import { font, s, usePalette } from "@/src/theme";
 import { buildMathKeyboardHtml } from "../utils/mathKeyboardHtml";
 import { useTestStage } from "./sheet/TestStage";
@@ -37,12 +38,13 @@ export interface MathKeyboardRef {
 
 interface MathKeyboardProps {
   onChange: (value: string) => void;
-  onClose: () => void;
 }
 
 type KeyboardMessage = {
   type: "ready" | "input" | "enter" | "error";
   value?: string;
+  /** The opening it belongs to. */
+  session?: number;
 };
 
 const MOVE = { duration: 240, easing: Easing.out(Easing.cubic) };
@@ -65,8 +67,9 @@ const parseMessage = (data: string): KeyboardMessage | null => {
  * test book above it keeps scrolling.
  */
 const MathKeyboard = forwardRef<MathKeyboardRef, MathKeyboardProps>(
-  ({ onChange, onClose }, ref) => {
+  ({ onChange }, ref) => {
     const palette = usePalette();
+    const { isDark } = useTheme();
     const insets = useSafeAreaInsets();
     const { compact, tall } = useTestStage();
     const webViewRef = useRef<WebView>(null);
@@ -82,6 +85,9 @@ const MathKeyboard = forwardRef<MathKeyboardRef, MathKeyboardProps>(
     const [active, setActive] = useState<{ label: string } | null>(null);
     const [plainValue, setPlainValue] = useState("");
     const valueRef = useRef("");
+    // Counts openings: the last key may arrive after "Saqlash" on a slow phone,
+    // and still belongs to the answer that was open.
+    const sessionRef = useRef(0);
     const focusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const isOpen = active !== null;
     const progress = useSharedValue(0);
@@ -95,8 +101,10 @@ const MathKeyboard = forwardRef<MathKeyboardRef, MathKeyboardProps>(
           text: palette.text,
           accent: palette.primary,
           key: palette.card,
+          onAccent: isDark ? palette.sheet[1] : "#FFFFFF",
+          isDark,
         }),
-      [palette],
+      [isDark, palette],
     );
 
     const updateStatus = useCallback((next: "ready" | "failed") => {
@@ -109,7 +117,7 @@ const MathKeyboard = forwardRef<MathKeyboardRef, MathKeyboardProps>(
       // may take the focus.
       if (Platform.OS === "ios") webViewRef.current?.requestFocus();
       webViewRef.current?.injectJavaScript(
-        `window.openField(${JSON.stringify(value)}); true;`,
+        `window.openField(${JSON.stringify(value)}, ${sessionRef.current}); true;`,
       );
     }, []);
 
@@ -117,6 +125,7 @@ const MathKeyboard = forwardRef<MathKeyboardRef, MathKeyboardProps>(
       ref,
       () => ({
         open: (value, label) => {
+          sessionRef.current += 1;
           valueRef.current = value;
           setPlainValue(value);
           setActive({ label });
@@ -146,8 +155,7 @@ const MathKeyboard = forwardRef<MathKeyboardRef, MathKeyboardProps>(
         webViewRef.current?.injectJavaScript("window.closeField(); true;");
       }
       setActive(null);
-      onClose();
-    }, [onClose]);
+    }, []);
 
     useEffect(() => {
       progress.value = withTiming(isOpen ? 1 : 0, MOVE);
@@ -183,7 +191,9 @@ const MathKeyboard = forwardRef<MathKeyboardRef, MathKeyboardProps>(
       } else if (message.type === "enter") {
         close();
       } else if (message.type === "input") {
-        if (isOpen) change(message.value ?? "");
+        if (message.session === sessionRef.current) {
+          change(message.value ?? "");
+        }
       } else if (statusRef.current === "loading") {
         console.warn("Math keyboard failed to load:", message.value);
         updateStatus("failed");
@@ -243,6 +253,8 @@ const MathKeyboard = forwardRef<MathKeyboardRef, MathKeyboardProps>(
                 accessibilityLabel="Javob"
                 placeholder="Javobni kiriting"
                 placeholderTextColor={palette.placeholder}
+                selectionColor={palette.primary}
+                keyboardAppearance={isDark ? "dark" : "light"}
                 style={[
                   styles.input,
                   {

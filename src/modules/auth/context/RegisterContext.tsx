@@ -52,6 +52,10 @@ interface RegisterContextType {
   otpData: OTPData;
   setOtpData: (data: Partial<OTPData>) => void;
 
+  /** The number the last SMS really went to. */
+  codeSentTo: string;
+  setCodeSentTo: (phone: string) => void;
+
   // Registration process
   submitRegistration: (values: {
     userName: string;
@@ -96,6 +100,7 @@ export const RegisterProvider: React.FC<RegisterProviderProps> = ({
     useState<RegisterData>(initialRegisterData);
   const [currentStep, setCurrentStep] = useState(1);
   const [otpData, setOtpData] = useState<OTPData>(initialOtpData);
+  const [codeSentTo, setCodeSentTo] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   // A ref, not state: a second tap arrives before React re-renders.
   const isSubmittingRef = useRef(false);
@@ -157,6 +162,7 @@ export const RegisterProvider: React.FC<RegisterProviderProps> = ({
   const resetRegistration = () => {
     setRegisterData(initialRegisterData);
     setOtpData(initialOtpData);
+    setCodeSentTo("");
     setCurrentStep(1);
     setIsLoading(false);
     isSubmittingRef.current = false;
@@ -171,6 +177,8 @@ export const RegisterProvider: React.FC<RegisterProviderProps> = ({
     prevStep,
     otpData,
     setOtpData: updateOtpData,
+    codeSentTo,
+    setCodeSentTo,
     submitRegistration,
     resetRegistration,
     isLoading,

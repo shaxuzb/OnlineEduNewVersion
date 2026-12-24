@@ -21,7 +21,7 @@ describe("registration service public bootstrap endpoints", () => {
   it("sends the initial registration SMS with the public client", async () => {
     await registrationService.sendSms("test-phone");
 
-    expect(baseApi.post).toHaveBeenCalledWith("sms/send", {
+    expect(baseApi.post).toHaveBeenCalledWith("account/register/request", {
       phone: "test-phone",
     });
     expect(privateApi.post).not.toHaveBeenCalled();
@@ -36,7 +36,7 @@ describe("registration service public bootstrap endpoints", () => {
       phone: "test-phone",
       code: "123456",
     });
-    expect(baseApi.post).toHaveBeenCalledWith("sms/send", {
+    expect(baseApi.post).toHaveBeenCalledWith("account/register/request", {
       phone: "test-phone",
     });
   });

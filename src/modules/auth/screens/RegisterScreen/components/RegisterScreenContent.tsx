@@ -47,7 +47,7 @@ export const RegisterScreenContent: React.FC<RegisterScreenContentProps> = ({
       case 3:
         return <Step2OTPVerification />;
       case 4:
-        return <Step3LoginCredentials onClose={handleClose} />;
+        return <Step3LoginCredentials />;
       default:
         return <Step1PersonalInfo />;
     }

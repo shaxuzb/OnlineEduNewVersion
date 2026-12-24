@@ -79,6 +79,63 @@ describe("AlertHost", () => {
     expect(onOk).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps the dialog open with a spinner until the work is over", async () => {
+    Platform.OS = "android";
+    jest.useFakeTimers();
+    let finish!: () => void;
+    const work = jest.fn(
+      () => new Promise<void>((resolve) => (finish = resolve)),
+    );
+    const done = jest.fn();
+    const onCancel = jest.fn();
+    const tree = renderHost();
+
+    act(() =>
+      alertService.open({ okText: "OK", onOk: { work, done }, onCancel }),
+    );
+    pressButton(tree, "OK");
+    pressButton(tree, "OK");
+    pressButton(tree, "Bekor qilish");
+    act(() => tree.root.findByType(Modal).props.onRequestClose());
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(100);
+    });
+
+    expect(work).toHaveBeenCalledTimes(1);
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(done).not.toHaveBeenCalled();
+    expect(tree.root.findByType(Modal).props.visible).toBe(true);
+
+    await act(async () => finish());
+
+    expect(done).toHaveBeenCalledTimes(1);
+    expect(tree.root.findAllByType(Modal)).toHaveLength(0);
+  });
+
+  it("closes and reports work that failed", async () => {
+    Platform.OS = "android";
+    jest.useFakeTimers();
+    const error = new Error("offline");
+    const done = jest.fn();
+    const failed = jest.fn();
+    const tree = renderHost();
+
+    act(() =>
+      alertService.open({
+        okText: "OK",
+        onOk: { work: () => Promise.reject(error), done, failed },
+      }),
+    );
+    pressButton(tree, "OK");
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(100);
+    });
+
+    expect(failed).toHaveBeenCalledWith(error);
+    expect(done).not.toHaveBeenCalled();
+    expect(tree.root.findAllByType(Modal)).toHaveLength(0);
+  });
+
   it("on Android runs the action right away", () => {
     Platform.OS = "android";
     const onOk = jest.fn();

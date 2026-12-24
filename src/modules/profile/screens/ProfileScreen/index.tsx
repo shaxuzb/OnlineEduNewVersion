@@ -19,6 +19,7 @@ import GlassButton from "@/src/components/ui/GlassButton";
 import TextButton from "@/src/components/ui/TextButton";
 import Toggle from "@/src/components/ui/Toggle";
 import { useAuth } from "@/src/context/AuthContext";
+import { authScreens } from "@/src/modules/auth";
 import { useTheme } from "@/src/context/ThemeContext";
 import { useGeo } from "@/src/hooks/useGeo";
 import { useSession } from "@/src/hooks/useSession";
@@ -58,7 +59,11 @@ function ProfileScreen() {
       title: "Chiqish",
       description: "Rostdan ham tizimdan chiqmoqchimisiz?",
       okText: "Chiqish",
-      onOk: logout,
+      onOk: {
+        // The login screen's code, so the swap itself is short.
+        work: async () => authScreens.Login(),
+        done: () => void logout(),
+      },
     });
   }, [logout]);
 

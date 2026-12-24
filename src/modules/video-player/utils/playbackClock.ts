@@ -59,3 +59,7 @@ export const formatTime = (seconds: number): string => {
   const s = String(Math.floor(seconds % 60)).padStart(2, "0");
   return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
 };
+
+/** The same shape as the longest time of a video, in its widest digits. */
+export const widestTime = (duration: number): string =>
+  formatTime(duration).replace(/\d/g, "0");

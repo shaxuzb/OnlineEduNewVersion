@@ -5,6 +5,7 @@ import {
   useMockTest,
   useSubmitMockTestResults,
 } from "@/src/hooks/useQuiz";
+import type { AlertWork } from "@/src/components/alert/alertService";
 import type { RootStackParamList } from "@/src/navigation/rootTypes";
 import { getApiMessage } from "@/src/services/api/apiError";
 import {
@@ -71,9 +72,10 @@ export const useMockTestAttempt = (
       return;
     }
 
-    const submit = async () => {
-      try {
-        await mutateAsync({
+    // The dialog's button waits for the server, then the results open.
+    const submit: AlertWork = {
+      work: () =>
+        mutateAsync({
           testId: mockTestId,
           userId,
           answers: given.map((answer) => ({
@@ -85,23 +87,20 @@ export const useMockTestAttempt = (
               )?.partIndex || 0,
             answer: answer.selectedOption,
           })),
-        });
+        }),
+      done: () =>
         navigation.navigate("MockQuizResults", {
           mockTestId,
           userId,
           mockTestName,
-        });
-      } catch (submitError) {
+        }),
+      failed: (submitError) => {
         console.error("Error submitting quiz:", submitError);
-        alertSubmitFailed(() => void submit(), getApiMessage(submitError));
-      }
+        alertSubmitFailed(submit, getApiMessage(submitError));
+      },
     };
 
-    confirmFinishTest(
-      testData?.questionCount ?? 0,
-      given.length,
-      () => void submit(),
-    );
+    confirmFinishTest(testData?.questionCount ?? 0, given.length, submit);
   }, [
     answers,
     mockTestId,

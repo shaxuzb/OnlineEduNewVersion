@@ -8,10 +8,16 @@ import Field from "@/src/components/ui/Field";
 import OtpBoxes from "@/src/components/ui/OtpBoxes";
 import { useOtpInput } from "@/src/hooks/useOtpInput";
 import { useResendCountdown } from "@/src/hooks/useResendCountdown";
+import { useSubmitLock } from "@/src/hooks/useSubmitLock";
 import { useResetPassword } from "../../context/ResetPasswordContext";
 import { passwordResetService } from "../../services/passwordResetService";
 import { formatUzbekPhone } from "../../utils/phone";
-import AuthForm, { StepButtons } from "../AuthForm";
+import {
+  getCodeRequestError,
+  getResetPasswordError,
+  ResetPasswordError,
+} from "../../utils/resetPasswordErrors";
+import AuthForm, { FormError, StepButtons } from "../AuthForm";
 import { ResendLine } from "../register/Step2OTPVerification";
 
 const Step3Schema = Yup.object().shape({
@@ -59,56 +65,51 @@ const Step2OTPVerification: React.FC<Step2OTPVerificationProps> = ({
   const { resetPasswordData, submitResetPassword, prevStep } =
     useResetPassword();
   const resend = useResendCountdown(180);
-  const [isResending, setIsResending] = useState(false);
+  const [serverError, setServerError] = useState<ResetPasswordError>({});
+  const submitLock = useSubmitLock();
+  const resendLock = useSubmitLock();
   const passwordRef = useRef<TextInput>(null);
   const confirmRef = useRef<TextInput>(null);
   const otp = useOtpInput(() => passwordRef.current?.focus());
 
-  const handleSubmit = async (values: {
-    code: string;
-    newPassword: string;
-    confirmPassword: string;
-  }) => {
+  // A corrected code answers the refusal of the old one.
+  useEffect(() => setServerError({}), [otp.code]);
+
+  const save = async (values: ResetValues) => {
+    setServerError({});
     try {
-      await submitResetPassword({ ...values, code: values.code });
+      await submitResetPassword(values);
       Toast.show({
-        type: "success", // 'success' | 'error' | 'info'
+        type: "success",
         text1: "Parol o'zgartirildi",
-        text2: "Parol muvofoqiyatli o'zgartirildi",
+        text2: "Endi yangi parol bilan kiring",
       });
       onClose();
-    } catch {
-      Toast.show({
-        type: "error", // 'success' | 'error' | 'info'
-        text1: "Xatolik",
-        text2: "No'malum hatolik",
-      });
+    } catch (error) {
+      setServerError(getResetPasswordError(error));
     }
   };
 
-  const handleResendCode = async () => {
-    setIsResending(true);
+  // The keyboard's "done" and the button can both fire: only one goes out.
+  const handleSubmit = (values: ResetValues) =>
+    submitLock.run(() => save(values));
 
-    try {
-      // Simulate resend API call
-      await passwordResetService.requestPublic(resetPasswordData.phone);
-
-      resend.restart();
-      Toast.show({
-        type: "success", // 'success' | 'error' | 'info'
-        text1: "Muvaffaqiyat",
-        text2: "Tasdiqlash kodi qayta yuborildi",
-      });
-    } catch {
-      Toast.show({
-        type: "error", // 'success' | 'error' | 'info'
-        text1: "Xatolik",
-        text2: "Kodni qayta yuborishda xatolik yuz berdi",
-      });
-    } finally {
-      setIsResending(false);
-    }
-  };
+  const handleResendCode = () =>
+    resendLock.run(async () => {
+      setServerError({});
+      try {
+        await passwordResetService.request(resetPasswordData.phone);
+        resend.restart();
+        otp.clear();
+        Toast.show({
+          type: "success",
+          text1: "SMS yuborildi",
+          text2: "Tasdiqlash kodi qayta yuborildi",
+        });
+      } catch (error) {
+        setServerError({ code: getCodeRequestError(error) });
+      }
+    });
 
   return (
     <Formik
@@ -137,11 +138,12 @@ const Step2OTPVerification: React.FC<Step2OTPVerificationProps> = ({
         >
           <SyncCode code={otp.code} setFieldValue={setFieldValue} />
           <OtpBoxes otp={otp} disabled={isSubmitting} />
+          <FormError message={serverError.code} />
           <ResendLine
             label={resend.label}
             canResend={resend.canResend}
-            isResending={isResending}
-            onResend={handleResendCode}
+            isResending={resendLock.busy || isSubmitting}
+            onResend={() => void handleResendCode()}
           />
           <Field
             ref={passwordRef}
@@ -150,9 +152,15 @@ const Step2OTPVerification: React.FC<Step2OTPVerificationProps> = ({
             password
             placeholder="Kamida 5 ta belgi"
             value={values.newPassword}
-            onChangeText={handleChange("newPassword")}
+            onChangeText={(value) => {
+              setServerError({});
+              handleChange("newPassword")(value);
+            }}
             onBlur={handleBlur("newPassword")}
-            error={touched.newPassword && errors.newPassword}
+            error={
+              (touched.newPassword && errors.newPassword) ||
+              serverError.newPassword
+            }
             autoCapitalize="none"
             autoCorrect={false}
             autoComplete="new-password"
@@ -175,6 +183,7 @@ const Step2OTPVerification: React.FC<Step2OTPVerificationProps> = ({
             returnKeyType="done"
             onSubmitEditing={() => handleSubmit()}
           />
+          <FormError message={serverError.form} />
           <StepButtons>
             <Button
               title="Orqaga"

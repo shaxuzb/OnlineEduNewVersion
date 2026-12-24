@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
-import * as FileSystem from "expo-file-system";
 import {
-  getStoredAccessToken,
-  refreshAccessToken,
-} from "@/src/services/api/AxiosService";
-import { buildProtectedMediaSource } from "@/src/services/media/mediaAuthService";
+  discardFile,
+  getProtectedPdf,
+} from "@/src/services/media/protectedPdfFile";
 
 /** A document that is already on disk, ready for `react-native-pdf`. */
 export type ProtectedPdfSource = {
@@ -43,44 +41,6 @@ const describePdfError = (error: unknown): string => {
   return UNKNOWN_ERROR;
 };
 
-const isAuthStatus = (status: number) => status === 401 || status === 403;
-
-const isSuccessStatus = (status: number) => status >= 200 && status < 300;
-
-let downloadSequence = 0;
-
-const createCacheFileUri = () => {
-  if (!FileSystem.cacheDirectory) {
-    throw new Error("Cache directory is unavailable");
-  }
-
-  downloadSequence += 1;
-  return `${FileSystem.cacheDirectory}protected-pdf-${Date.now()}-${downloadSequence}.pdf`;
-};
-
-const discardFile = (uri: string | null) => {
-  if (!uri) return;
-  void FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => undefined);
-};
-
-const downloadWithToken = async (path: string, token: string) => {
-  const { uri, headers } = buildProtectedMediaSource(path, token);
-  const fileUri = createCacheFileUri();
-
-  try {
-    const result = await FileSystem.downloadAsync(uri, fileUri, {
-      headers,
-      // The iOS default is a background session, which the system schedules
-      // whenever it likes: a notes PDF could take many seconds to start.
-      sessionType: FileSystem.FileSystemSessionType.FOREGROUND,
-    });
-    return { status: result.status, fileUri };
-  } catch (error) {
-    discardFile(fileUri);
-    throw error;
-  }
-};
-
 /**
  * Downloads a protected document to the cache and hands the viewer a local
  * file.
@@ -116,29 +76,16 @@ export const useProtectedPdfSource = (
     try {
       if (!path) throw new Error("Missing PDF path");
 
-      const storedToken = await getStoredAccessToken();
-      if (!storedToken) throw new Error("Missing media access token");
-
-      let download = await downloadWithToken(path, storedToken);
-
-      if (isAuthStatus(download.status)) {
-        discardFile(download.fileUri);
-        download = await downloadWithToken(path, await refreshAccessToken());
-      }
-
-      if (!isSuccessStatus(download.status)) {
-        discardFile(download.fileUri);
-        throw new Error(`HTTP ${download.status}`);
-      }
+      const fileUri = await getProtectedPdf(path);
 
       if (!isCurrent()) {
-        discardFile(download.fileUri);
+        discardFile(fileUri);
         return;
       }
 
       discardFile(fileUriRef.current);
-      fileUriRef.current = download.fileUri;
-      setSource({ uri: download.fileUri });
+      fileUriRef.current = fileUri;
+      setSource({ uri: fileUri });
       setReloadKey((key) => key + 1);
     } catch (error) {
       if (!isCurrent()) return;

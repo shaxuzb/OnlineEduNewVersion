@@ -27,6 +27,10 @@ interface ResetPasswordContextType {
   }) => any;
   resetDatas: () => void;
 
+  /** The number the last SMS really went to. */
+  codeSentTo: string;
+  setCodeSentTo: (phone: string) => void;
+
   // Loading state
   isLoading: boolean;
 }
@@ -53,6 +57,7 @@ export const ResetPasswordProvider: React.FC<RegisterProviderProps> = ({
     initialResetPasswordData,
   );
   const [currentStep, setCurrentStep] = useState(1);
+  const [codeSentTo, setCodeSentTo] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
   const updateResetPasswordData = async (data: Partial<ResetPassword>) => {
@@ -60,7 +65,7 @@ export const ResetPasswordProvider: React.FC<RegisterProviderProps> = ({
   };
 
   const nextStep = () => {
-    if (currentStep < 3) {
+    if (currentStep < 2) {
       setCurrentStep((prev) => prev + 1);
     }
   };
@@ -82,6 +87,7 @@ export const ResetPasswordProvider: React.FC<RegisterProviderProps> = ({
 
   const resetDatas = () => {
     setResetPasswordData(initialResetPasswordData);
+    setCodeSentTo("");
     setCurrentStep(1);
     setIsLoading(false);
   };
@@ -95,6 +101,8 @@ export const ResetPasswordProvider: React.FC<RegisterProviderProps> = ({
     prevStep,
     submitResetPassword,
     resetDatas,
+    codeSentTo,
+    setCodeSentTo,
     isLoading,
   };
 

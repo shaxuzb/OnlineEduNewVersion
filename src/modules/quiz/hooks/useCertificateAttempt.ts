@@ -1,10 +1,11 @@
 import type { NavigationProp } from "@react-navigation/native";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import {
   useCurrentUserId,
   useSubmitTestResults,
   useThemeTest,
 } from "@/src/hooks/useQuiz";
+import type { AlertWork } from "@/src/components/alert/alertService";
 import type { RootStackParamList } from "@/src/navigation/rootTypes";
 import { getApiMessage } from "@/src/services/api/apiError";
 import type { LocalQuizAnswer } from "../screens/CertificateQuizScreen/types";
@@ -27,11 +28,7 @@ export const useCertificateAttempt = (
   // are stable enough to be hook dependencies.
   const { mutateAsync, isPending: isSubmitting } = useSubmitTestResults();
   const userId = useCurrentUserId();
-  const hasSubmittedRef = useRef(false);
-  // A retry sends the latest answers, not the ones from the failed try.
-  const finishRef = useRef<(options?: { autoSubmit?: boolean }) => void>(
-    () => undefined,
-  );
+  const submissionRef = useRef<Promise<unknown> | null>(null);
   const [answersByKey, setAnswersByKey] = useState<
     Record<number, LocalQuizAnswer>
   >({});
@@ -65,7 +62,7 @@ export const useCertificateAttempt = (
 
   const finish = useCallback(
     ({ autoSubmit = false }: { autoSubmit?: boolean } = {}) => {
-      if (isSubmitting || hasSubmittedRef.current) return;
+      if (isSubmitting || submissionRef.current) return;
       if (!userId || !testId) {
         alertUserMissing();
         return;
@@ -76,10 +73,10 @@ export const useCertificateAttempt = (
         return;
       }
 
-      const submit = async () => {
-        try {
-          hasSubmittedRef.current = true;
-          await mutateAsync({
+      // Behind the confirmation the clock still runs, so both may ask to send.
+      const submit: AlertWork = {
+        work: async () => {
+          submissionRef.current ??= mutateAsync({
             testId,
             userId,
             answers: toCertificateSubmission(
@@ -87,24 +84,24 @@ export const useCertificateAttempt = (
               answers,
             ),
           });
+          await submissionRef.current;
+        },
+        done: () =>
           navigation.navigate("QuizResultsSertificate", {
             testId,
             userId,
             themeId: testData?.themeId as number,
             mavzu: mavzu || "1-mavzu",
-          });
-        } catch (submitError) {
-          hasSubmittedRef.current = false;
+          }),
+        failed: (submitError) => {
+          submissionRef.current = null;
           console.error("Error submitting quiz:", submitError);
-          alertSubmitFailed(
-            () => finishRef.current({ autoSubmit: true }),
-            getApiMessage(submitError),
-          );
-        }
+          alertSubmitFailed(submit, getApiMessage(submitError));
+        },
       };
 
       if (autoSubmit) {
-        void submit();
+        submit.work().then(submit.done, submit.failed);
         return;
       }
       confirmFinishTest(
@@ -114,7 +111,7 @@ export const useCertificateAttempt = (
             .filter((answer) => answer.selectedOption)
             .map((answer) => answer.questionId),
         ).size,
-        () => void submit(),
+        submit,
       );
     },
     [
@@ -128,10 +125,6 @@ export const useCertificateAttempt = (
       userId,
     ],
   );
-
-  useEffect(() => {
-    finishRef.current = finish;
-  }, [finish]);
 
   return {
     testData,

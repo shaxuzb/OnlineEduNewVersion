@@ -1,4 +1,3 @@
-import { useMutation } from "@tanstack/react-query";
 import React, { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import { alertService } from "@/src/components/alert/alertService";
@@ -21,28 +20,6 @@ const NO_DATA = "Ma'lumot yo'q";
 function UserDetailScreen() {
   const { user, plan, logout } = useAuth();
   const contentStyle = useSheetContentStyle(13);
-  const mutation = useMutation({
-    mutationFn: async () => {
-      await accountService.deleteMyAccount();
-    },
-  });
-
-  const deleteAccount = () => {
-    mutation.mutate(undefined, {
-      onSuccess: () => {
-        logout();
-      },
-      onError: () => {
-        alertService.open({
-          type: "error",
-          title: "Xatolik",
-          description:
-            "Hisobni o'chirishda xatolik yuz berdi. Iltimos, qayta urinib ko'ring.",
-        });
-      },
-    });
-  };
-
   const confirmDelete = () => {
     alertService.open({
       type: "warning",
@@ -50,7 +27,18 @@ function UserDetailScreen() {
       description:
         "Hisobingiz butunlay o‘chiriladi. Bu amalni ortga qaytarib bo‘lmaydi!",
       okText: "O‘chirish",
-      onOk: deleteAccount,
+      onOk: {
+        work: () => accountService.deleteMyAccount(),
+        done: () => void logout(),
+        failed: () =>
+          alertService.open({
+            type: "error",
+            title: "Xatolik",
+            description:
+              "Hisobni o'chirishda xatolik yuz berdi. Iltimos, qayta urinib ko'ring.",
+            showCancel: false,
+          }),
+      },
     });
   };
 
@@ -128,8 +116,6 @@ function UserDetailScreen() {
             title="Hisobni o‘chirish"
             variant="danger"
             icon="close"
-            loading={mutation.isPending}
-            disabled={mutation.isPending}
             onPress={confirmDelete}
             style={styles.delete}
           />

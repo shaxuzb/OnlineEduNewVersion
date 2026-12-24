@@ -24,6 +24,10 @@ export const isSmsVerified = (data: unknown) => {
   return true;
 };
 
+const requestRegistrationCode = async (phone: string) => {
+  await $axiosBase.post("account/register/request", { phone });
+};
+
 export const registrationService = {
   register: async (payload: RegistrationPayload) => {
     await $axiosBase.post("account/register", {
@@ -32,9 +36,8 @@ export const registrationService = {
     });
   },
 
-  sendSms: async (phone: string) => {
-    await $axiosBase.post("sms/send", { phone });
-  },
+  /** Unlike the plain `sms/send`, refuses a number that has an account. */
+  sendSms: requestRegistrationCode,
 
   /** Resolves true when the code is right; a wrong code rejects or returns false. */
   verifySms: async (phone: string, code: string) => {
@@ -42,7 +45,5 @@ export const registrationService = {
     return isSmsVerified(data);
   },
 
-  resendSms: async (phone: string) => {
-    await $axiosBase.post("sms/send", { phone });
-  },
+  resendSms: requestRegistrationCode,
 };

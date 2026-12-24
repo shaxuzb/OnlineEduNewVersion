@@ -1,33 +1,66 @@
-import React, { ComponentType, memo } from "react";
-import { StyleProp, StyleSheet, ViewStyle } from "react-native";
+import React, { memo, useMemo } from "react";
+import { StyleSheet } from "react-native";
+import { SvgFromXml } from "react-native-svg";
+import AppText from "@/src/components/ui/AppText";
 import { usePalette } from "@/src/theme";
-
-// Loaded with `require`: the package ships untyped sources that would
-// otherwise be type-checked together with the app.
-const MathView: ComponentType<{
-  math: string;
-  color: string;
-  style: StyleProp<ViewStyle>;
-}> = require("react-native-math-view/src/fallback").default;
 
 type MathAnswerProps = {
   math: string;
   maxHeight: number;
 };
 
+type Formula = { svg: string; size: { width: number; height: number } };
+
+/** The keyboard's mark for a part left empty; MathJax does not know it. */
+const EMPTY_PART = /\\placeholder(?:\{[^{}]*\})?/g;
+
+/**
+ * Loaded with the first formula, not with the screen: the package starts a
+ * whole MathJax, which held up the opening of every certificate test. With
+ * `require`, because it ships untyped sources that would otherwise be
+ * type-checked together with the app.
+ */
+const drawFormula = (math: string): Formula | null => {
+  const { MathjaxFactory } = require("react-native-math-view/src/fallback");
+  try {
+    return MathjaxFactory().toSVG(math.replace(EMPTY_PART, "\\square "));
+  } catch {
+    // Something half typed: shown as the text it is.
+    return null;
+  }
+};
+
+/** Starts MathJax ahead of the first answer; it holds the app for a moment. */
+export const warmUpFormulas = () => void drawFormula("1");
+
 /**
  * A typed answer as a formula, at the same text size on both platforms.
  *
  * The library's own Android view stretches the formula to its box: "5" came
- * out several times larger than "\\frac{1}{2}". Its SVG version, which iOS
- * always uses, keeps the natural size and only shrinks what does not fit.
+ * out several times larger than "\\frac{1}{2}". Its SVG keeps the natural size
+ * and only shrinks what does not fit. The color is written into the picture:
+ * on Android a sign inside a root did not inherit it and stayed black.
  */
 const MathAnswer = ({ math, maxHeight }: MathAnswerProps) => {
-  const palette = usePalette();
+  const { text } = usePalette();
+  const formula = useMemo(() => drawFormula(math), [math]);
+  const xml = useMemo(
+    () => formula?.svg.replace(/currentColor/g, text),
+    [formula, text],
+  );
+
+  if (!formula || !xml) {
+    return (
+      <AppText size={16} weight="semibold" numberOfLines={1}>
+        {math}
+      </AppText>
+    );
+  }
   return (
-    <MathView
-      math={math}
-      color={palette.text}
+    <SvgFromXml
+      xml={xml}
+      color={text}
+      {...formula.size}
       style={[styles.math, { maxHeight }]}
     />
   );

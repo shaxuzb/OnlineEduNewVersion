@@ -1,5 +1,4 @@
-import React from "react";
-import axios from "axios";
+import React, { useState } from "react";
 import { Formik } from "formik";
 import * as Yup from "yup";
 import { useRegister } from "../../context/RegisterContext";
@@ -13,7 +12,8 @@ import {
   isCompleteUzbekPhone,
   normalizeUzbekPhone,
 } from "../../utils/phone";
-import { shouldContinueRegistrationAfterSmsError } from "../../utils/registrationSmsPolicy";
+import { getApiMessage } from "@/src/services/api/apiError";
+import { isCodeAlreadySent } from "../../utils/codeRequestPolicy";
 import AuthForm, { StepButtons } from "../AuthForm";
 
 const Step2Schema = Yup.object().shape({
@@ -30,8 +30,17 @@ const Step2Schema = Yup.object().shape({
 });
 
 const Step2ContactInfo: React.FC = () => {
-  const { registerData, updateRegisterData, setOtpData, nextStep, prevStep } =
-    useRegister();
+  const {
+    registerData,
+    updateRegisterData,
+    setOtpData,
+    codeSentTo,
+    setCodeSentTo,
+    nextStep,
+    prevStep,
+  } = useRegister();
+  // What the server said about the number, under the field until it changes.
+  const [phoneError, setPhoneError] = useState<string>();
   const { run, busy } = useSubmitLock();
 
   const handleNext = (values: { phoneNumber: string; email: string | null }) =>
@@ -42,6 +51,7 @@ const Step2ContactInfo: React.FC = () => {
     email: string | null;
   }) => {
     const phoneNumber = normalizeUzbekPhone(values.phoneNumber);
+    setPhoneError(undefined);
     try {
       updateRegisterData({
         phoneNumber,
@@ -50,6 +60,7 @@ const Step2ContactInfo: React.FC = () => {
       // A new code is on its way: the old one no longer counts.
       setOtpData({ code: "", phoneNumber: "" });
       await registrationService.sendSms(phoneNumber);
+      setCodeSentTo(phoneNumber);
 
       nextStep();
       Toast.show({
@@ -58,24 +69,19 @@ const Step2ContactInfo: React.FC = () => {
         text2: `${formatUzbekPhone(phoneNumber)} raqamiga tasdiqlash kodi yuborildi`,
       });
     } catch (error: unknown) {
-      if (shouldContinueRegistrationAfterSmsError(error)) {
-        const message = axios.isAxiosError(error)
-          ? error.response?.data?.message
-          : undefined;
+      if (isCodeAlreadySent(error, phoneNumber, codeSentTo)) {
         nextStep();
         Toast.show({
-          type: "error",
+          type: "info",
           text1: "SMS yuborilgan",
-          text2: message || "Tasdiqlash kodi avval yuborilgan",
+          text2: getApiMessage(error) ?? "Tasdiqlash kodi avval yuborilgan",
         });
         return;
       }
-
-      Toast.show({
-        type: "error",
-        text1: "Xatolik",
-        text2: "SMS yuborishda xatolik yuz berdi",
-      });
+      setPhoneError(
+        getApiMessage(error) ??
+          "SMS yuborilmadi. Internetni tekshirib, qaytadan urinib ko‘ring",
+      );
     }
   };
 
@@ -109,11 +115,12 @@ const Step2ContactInfo: React.FC = () => {
             keyboardType="phone-pad"
             autoComplete="tel"
             value={values.phoneNumber}
-            onChangeText={(value) =>
-              setFieldValue("phoneNumber", formatUzbekPhone(value))
-            }
+            onChangeText={(value) => {
+              setPhoneError(undefined);
+              void setFieldValue("phoneNumber", formatUzbekPhone(value));
+            }}
             onBlur={handleBlur("phoneNumber")}
-            error={touched.phoneNumber && errors.phoneNumber}
+            error={(touched.phoneNumber && errors.phoneNumber) || phoneError}
             maxLength={17}
           />
           <Field

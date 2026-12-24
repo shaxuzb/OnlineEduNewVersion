@@ -25,6 +25,10 @@ const toResultList = (
   return list.map((item) => ({ ...item, answers: item.answers ?? [] }));
 };
 
+/** The book of a theme or certificate test. */
+export const getThemeTestPdfPath = (testId: number) =>
+  `theme-test/${testId}/pdf`;
+
 export const quizService = {
   getThemeTest: async (testId: number): Promise<SafeThemeTest> => {
     const response = await $axiosPrivate.get(`/theme-test/${testId}`);

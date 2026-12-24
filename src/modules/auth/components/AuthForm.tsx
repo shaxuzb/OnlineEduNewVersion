@@ -4,7 +4,7 @@ import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppText from "@/src/components/ui/AppText";
 import Appear from "@/src/components/ui/Appear";
-import { s } from "@/src/theme";
+import { s, usePalette } from "@/src/theme";
 
 type AuthFormProps = {
   title: string;
@@ -55,6 +55,29 @@ const AuthForm = ({ title, subtitle, children }: AuthFormProps) => {
   );
 };
 
+/** Why the server refused the form, right above its buttons. */
+export const FormError = ({ message }: { message?: string }) => {
+  const palette = usePalette();
+  if (!message) return null;
+  return (
+    <View
+      accessibilityLiveRegion="polite"
+      accessibilityRole="alert"
+      style={[
+        styles.error,
+        {
+          backgroundColor: `${palette.danger}1A`,
+          borderColor: `${palette.danger}55`,
+        },
+      ]}
+    >
+      <AppText size={14} weight="semibold" color={palette.danger}>
+        {message}
+      </AppText>
+    </View>
+  );
+};
+
 /** "Orqaga" next to the step's main button. */
 export const StepButtons = ({ children }: { children: ReactNode }) => (
   <View style={styles.buttons}>{children}</View>
@@ -65,6 +88,12 @@ const styles = StyleSheet.create({
   header: { alignItems: "center", gap: s(5) },
   subtitle: { maxWidth: s(300) },
   fields: { gap: s(16) },
+  error: {
+    borderWidth: 1,
+    borderRadius: s(16),
+    paddingHorizontal: s(14),
+    paddingVertical: s(11),
+  },
   buttons: { flexDirection: "row", gap: s(12), marginTop: s(4) },
 });
 

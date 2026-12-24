@@ -16,7 +16,7 @@ import Animated, {
 } from "react-native-reanimated";
 import AppText from "@/src/components/ui/AppText";
 import { s } from "@/src/theme";
-import { formatTime, PlaybackClock } from "../utils/playbackClock";
+import { formatTime, PlaybackClock, widestTime } from "../utils/playbackClock";
 import { VIDEO } from "./videoTheme";
 
 type ProgressBarProps = {
@@ -147,9 +147,7 @@ const ProgressBar = ({ clock, onSlidingChange, onSeek }: ProgressBarProps) => {
 
   return (
     <View style={styles.row}>
-      <AppText size={13} weight="bold" color="white" style={styles.time}>
-        {formatTime(scrubTime ?? current)}
-      </AppText>
+      <TimeLabel seconds={scrubTime ?? current} longest={duration} />
       <GestureDetector gesture={gesture}>
         <View
           collapsable={false}
@@ -195,12 +193,47 @@ const ProgressBar = ({ clock, onSlidingChange, onSeek }: ProgressBarProps) => {
           ) : null}
         </View>
       </GestureDetector>
-      <AppText size={13} weight="bold" color="white" style={styles.time}>
-        {formatTime(duration)}
-      </AppText>
+      <TimeLabel seconds={duration} longest={duration} />
     </View>
   );
 };
+
+/**
+ * A time in a box as wide as the video's longest time. "9:59" turning into
+ * "10:00" used to widen the label, and the slider next to it jumped.
+ */
+const TimeLabel = ({
+  seconds,
+  longest,
+}: {
+  seconds: number;
+  longest: number;
+}) => (
+  <View>
+    <AppText
+      size={13}
+      weight="bold"
+      numberOfLines={1}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={[styles.time, styles.sizer]}
+    >
+      {widestTime(longest)}
+    </AppText>
+    <View style={styles.timeBox}>
+      <AppText
+        size={13}
+        weight="bold"
+        color="white"
+        numberOfLines={1}
+        ellipsizeMode="clip"
+        style={styles.time}
+      >
+        {formatTime(seconds)}
+      </AppText>
+    </View>
+  </View>
+);
 
 const THUMB = s(18);
 const TRACK = s(5);
@@ -209,6 +242,8 @@ const BUBBLE = s(72);
 const styles = StyleSheet.create({
   row: { flex: 1, flexDirection: "row", alignItems: "center", gap: s(10) },
   time: { fontVariant: ["tabular-nums"], textAlign: "center" },
+  sizer: { opacity: 0 },
+  timeBox: { ...StyleSheet.absoluteFillObject, justifyContent: "center" },
   touch: {
     flex: 1,
     height: s(40),

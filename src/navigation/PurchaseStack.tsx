@@ -1,6 +1,7 @@
 import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { purchaseScreens } from "@/src/modules/purchases";
+import { closeKeyboardOnRemove } from "./closeKeyboard";
 import { PurchaseStackParamList } from "./purchaseTypes";
 
 const Stack = createNativeStackNavigator<PurchaseStackParamList>();
@@ -8,6 +9,7 @@ const Stack = createNativeStackNavigator<PurchaseStackParamList>();
 export const PurchaseStack = React.memo(function PurchaseStack() {
   return (
     <Stack.Navigator
+      screenListeners={closeKeyboardOnRemove}
       screenOptions={{
         animation: "ios_from_right",
         freezeOnBlur: false,

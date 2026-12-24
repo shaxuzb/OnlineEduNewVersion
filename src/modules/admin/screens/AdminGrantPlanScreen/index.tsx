@@ -53,8 +53,10 @@ export default function AdminGrantPlanScreen({ navigation, route }: Props) {
         ? `${offer} Hozirgi ${current.tier} tarifi almashtiriladi.`
         : offer,
       okText: "Berish",
-      onOk: () =>
-        grant.mutate(plan.id, { onSuccess: () => navigation.goBack() }),
+      onOk: {
+        work: () => grant.mutateAsync(plan.id),
+        done: () => navigation.goBack(),
+      },
     });
   };
 

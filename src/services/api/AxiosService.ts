@@ -4,6 +4,7 @@ import * as SecureStore from "expo-secure-store";
 import DeviceInfo from "react-native-device-info";
 import { AuthToken } from "@/src/types";
 import { resolveApiBaseUrl } from "./apiConfig";
+import { getAppHeaders } from "./appHeaders";
 import { createAuthRefreshManager } from "./authRefreshManager";
 
 let authInvalidationHandler: (() => void) | null = null;
@@ -42,6 +43,14 @@ export const $axiosBase = axios.create({
   baseURL,
   timeout: 10000,
 });
+
+const addAppHeaders = async (config: InternalAxiosRequestConfig) => {
+  config.headers.set(await getAppHeaders());
+  return config;
+};
+
+$axiosPrivate.interceptors.request.use(addAppHeaders);
+$axiosBase.interceptors.request.use(addAppHeaders);
 
 const refreshManager = createAuthRefreshManager({
   loadSession,

@@ -1,5 +1,10 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { quizService } from "@/src/services/quiz/quizService";
+import { useCallback } from "react";
+import { preloadProtectedPdf } from "@/src/services/media/protectedPdfFile";
+import {
+  getThemeTestPdfPath,
+  quizService,
+} from "@/src/services/quiz/quizService";
 import { QuizAttemptSubmission } from "@/src/services/quiz/quizAttemptUtils";
 import { useAuth } from "@/src/context/AuthContext";
 
@@ -27,6 +32,26 @@ export function useThemeTest(testId: number) {
     queryFn: () => quizService.getThemeTest(testId),
     enabled: !!testId,
   });
+}
+
+/**
+ * Called while the user still chooses how to take the test: its questions and
+ * its book are then ready, or on their way, when the screen opens. Resolves
+ * when both are over; never rejects, the screen itself shows what failed.
+ */
+export function usePreloadThemeTest() {
+  const queryClient = useQueryClient();
+  return useCallback(
+    (testId: number) =>
+      Promise.all([
+        queryClient.prefetchQuery({
+          queryKey: quizKeys.themeTest(testId),
+          queryFn: () => quizService.getThemeTest(testId),
+        }),
+        preloadProtectedPdf(getThemeTestPdfPath(testId)),
+      ]),
+    [queryClient],
+  );
 }
 
 export function useMockTest(mockTestId: number) {

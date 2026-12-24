@@ -51,9 +51,5 @@ export const useMathAnswerInput = (onSave: SaveAnswer) => {
     [onSave],
   );
 
-  const close = useCallback(() => {
-    activeRef.current = null;
-  }, []);
-
-  return { keyboardRef, open, change, close };
+  return { keyboardRef, open, change };
 };

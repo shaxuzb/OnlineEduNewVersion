@@ -1,7 +1,7 @@
 import NetInfo from "@react-native-community/netinfo";
 import { DefaultTheme, NavigationContainer } from "@react-navigation/native";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import NoConnection from "@/src/components/feedback/NoConnection";
 import { useAuth } from "@/src/context/AuthContext";
 import { useTheme } from "@/src/context/ThemeContext";
@@ -11,7 +11,7 @@ import { AuthStackNavigator } from "./AuthStackNavigator";
 import { MainStackNavigator } from "./MainStackNavigator";
 
 export default function AppNavigation() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, isLoggingOut } = useAuth();
   const { theme } = useTheme();
   const [isOnline, setIsOnline] = useState(true);
 
@@ -59,7 +59,23 @@ export default function AppNavigation() {
           <PurchaseModal />
         </PurchaseProvider>
       </NavigationContainer>
+      {isLoggingOut ? (
+        <View
+          accessibilityLabel="Hisobdan chiqilmoqda"
+          style={[styles.cover, { backgroundColor: theme.colors.background }]}
+        >
+          <ActivityIndicator size="large" color={theme.colors.primary} />
+        </View>
+      ) : null}
       {!isOnline && <NoConnection onRetry={handleRetry} />}
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  cover: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});

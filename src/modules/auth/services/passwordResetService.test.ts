@@ -24,12 +24,14 @@ describe("password reset public bootstrap endpoints", () => {
     expect(privateApi.post).not.toHaveBeenCalled();
   });
 
-  it("keeps the compatibility resend method public", async () => {
-    await passwordResetService.requestPublic("test-phone");
+  it("sends only the fields the server knows", async () => {
+    const payload = { phone: "test-phone", code: "000000", newPassword: "new" };
+    const form = { ...payload, confirmPassword: "new" };
+    await passwordResetService.confirm(form);
 
     expect(baseApi.post).toHaveBeenCalledWith(
-      "account/password-reset/request",
-      { phone: "test-phone" },
+      "account/password-reset/confirm",
+      payload,
     );
   });
 });

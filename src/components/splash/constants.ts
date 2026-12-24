@@ -14,14 +14,14 @@ export const LOGO_RATIO = 112 / 720;
 export const LOGO_START_SCALE = 0.86;
 
 /** The native splash fades over an identical frame, then motion starts. */
-export const NATIVE_FADE_MS = 120;
+export const NATIVE_FADE_MS = 80;
 /** Never keep the native splash for a logo that does not load. */
-export const LOGO_TIMEOUT_MS = 700;
-/** Shortest time on screen, so the entrance is not cut off. */
-export const MIN_VISIBLE_MS = 1100;
+export const LOGO_TIMEOUT_MS = 250;
+/** Shortest time on screen: just enough for the logo to settle. */
+export const MIN_VISIBLE_MS = 450;
 /** Only a slow start gets a spinner. */
-export const LOADER_DELAY_MS = 1600;
-export const EXIT_MS = 320;
+export const LOADER_DELAY_MS = 900;
+export const EXIT_MS = 200;
 
 export const nativeSplashColor = (scheme: ColorSchemeName) =>
   scheme === "dark" ? NATIVE_COLOR_DARK : NATIVE_COLOR_LIGHT;

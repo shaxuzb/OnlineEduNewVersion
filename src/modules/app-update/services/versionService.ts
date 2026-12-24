@@ -1,141 +1,63 @@
+import { isAxiosError } from "axios";
 import { Platform } from "react-native";
-import * as Application from "expo-application";
+import { $axiosBase } from "@/src/services/api/AxiosService";
+import { APP_VERSION } from "@/src/services/api/appHeaders";
 
-export interface VersionInfo {
+export interface AppUpdate {
   currentVersion: string;
-  storeVersion: string;
-  updateAvailable: boolean;
-  storeUrl: string;
-  forceUpdate: boolean;
-}
-
-interface RemoteVersionData {
   latestVersion: string;
-  updateUrlAndroid: string;
-  updateUrlIos: string;
+  available: boolean;
+  /** The app must not be used until it is updated. */
+  required: boolean;
+  title: string;
+  message: string;
+  storeUrl: string;
+}
+
+interface VersionCheckResponse {
+  latestVersion: string;
+  updateAvailable: boolean;
+  updateRequired: boolean;
   forceUpdate: boolean;
+  title?: string | null;
+  message?: string | null;
+  storeUrl?: string | null;
 }
 
-class VersionService {
-  private static readonly VERSION_URL =
-    "https://raw.githubusercontent.com/shaxuzb/OnlineEduNewVersion/main/version.json";
-  private static readonly CDN_URL =
-    "https://cdn.jsdelivr.net/gh/shaxuzb/OnlineEduNewVersion@main/version.json";
+const isVersionCheck = (data: unknown): data is VersionCheckResponse => {
+  const value = data as Partial<VersionCheckResponse> | null;
+  return (
+    typeof value?.latestVersion === "string" &&
+    typeof value.updateAvailable === "boolean" &&
+    typeof value.updateRequired === "boolean"
+  );
+};
 
-  static getCurrentVersion(): string {
-    return Application.nativeApplicationVersion || "1.0.3";
-  }
-
-  private static isNewerVersion(current: string, remote: string): boolean {
-    const currentParts = current.split(".").map(Number);
-    const remoteParts = remote.split(".").map(Number);
-
-    for (
-      let i = 0;
-      i < Math.max(currentParts.length, remoteParts.length);
-      i++
-    ) {
-      const currentPart = currentParts[i] || 0;
-      const remotePart = remoteParts[i] || 0;
-
-      if (remotePart > currentPart) return true;
-      if (remotePart < currentPart) return false;
-    }
-
-    return false;
-  }
-
-  private static isValidVersion(version: string): boolean {
-    return /^\d+\.\d+\.\d+$/.test(version);
-  }
-
-  private static async tryFetch(baseUrl: string): Promise<RemoteVersionData> {
-    const urlWithCacheBuster = `${baseUrl}?nocache=${Date.now()}`;
-    const response = await fetch(urlWithCacheBuster, {
-      method: "GET",
-      headers: {
-        "Cache-Control": "no-cache, no-store, must-revalidate, max-age=0",
-        Pragma: "no-cache",
-        Expires: "0",
-        "If-Modified-Since": "0",
-        "If-None-Match": "",
-      },
-      cache: "no-store",
+/**
+ * Asks the server whether this build is outdated. Works before sign-in.
+ * Null when the admin has not set a version for this platform.
+ */
+export const checkForUpdate = async (): Promise<AppUpdate | null> => {
+  try {
+    const { data } = await $axiosBase.get<unknown>("/app-versions/check", {
+      params: { platform: Platform.OS, currentVersion: APP_VERSION },
     });
+    if (!isVersionCheck(data)) throw new Error("Invalid version payload");
 
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-    }
-
-    const data = JSON.parse(await response.text()) as RemoteVersionData;
-    if (!data.latestVersion || !this.isValidVersion(data.latestVersion)) {
-      throw new Error(`Invalid version format: ${data.latestVersion}`);
-    }
-    if (
-      typeof data.updateUrlAndroid !== "string" ||
-      typeof data.updateUrlIos !== "string" ||
-      typeof data.forceUpdate !== "boolean"
-    ) {
-      throw new Error("Invalid remote version payload");
-    }
-
-    return data;
-  }
-
-  private static async fetchRemoteVersion(): Promise<RemoteVersionData> {
-    const urls = [this.VERSION_URL, this.CDN_URL];
-    let lastError: Error | null = null;
-
-    for (let i = 0; i < urls.length; i++) {
-      try {
-        return await this.tryFetch(urls[i]);
-      } catch (error) {
-        lastError = error instanceof Error ? error : new Error(String(error));
-        if (i < urls.length - 1) {
-          await new Promise((resolve) => setTimeout(resolve, 1000));
-        }
-      }
-    }
-
-    throw lastError || new Error("All version fetch attempts failed");
-  }
-
-  static async checkForUpdates(): Promise<VersionInfo> {
-    const currentVersion = this.getCurrentVersion();
-    const remoteData = await this.fetchRemoteVersion();
-    const updateAvailable = this.isNewerVersion(
-      currentVersion,
-      remoteData.latestVersion,
-    );
-    const storeUrl =
-      Platform.OS === "ios"
-        ? remoteData.updateUrlIos
-        : remoteData.updateUrlAndroid;
-
+    const required =
+      data.updateRequired || (data.forceUpdate && data.updateAvailable);
     return {
-      currentVersion,
-      storeVersion: remoteData.latestVersion,
-      updateAvailable,
-      storeUrl,
-      forceUpdate: remoteData.forceUpdate,
+      currentVersion: APP_VERSION,
+      latestVersion: data.latestVersion,
+      available: data.updateAvailable || required,
+      required,
+      title: data.title?.trim() || "Yangi versiya chiqdi",
+      message:
+        data.message?.trim() || "Ilovaning yangi versiyasini yuklab oling.",
+      storeUrl: data.storeUrl?.trim() ?? "",
     };
+  } catch (error) {
+    if (isAxiosError(error) && error.response?.status === 404) return null;
+    throw error;
   }
-
-  static async checkForUpdatesMock(): Promise<VersionInfo> {
-    const currentVersion = this.getCurrentVersion();
-    const hasUpdate = Math.random() > 0.5;
-
-    return {
-      currentVersion,
-      storeVersion: hasUpdate ? "1.0.5" : currentVersion,
-      updateAvailable: hasUpdate,
-      storeUrl:
-        Platform.OS === "ios"
-          ? "https://apps.apple.com/us/app/onlineedu/id1234567890"
-          : "https://play.google.com/store/apps/details?id=com.anonymous.onlineedu",
-      forceUpdate: false,
-    };
-  }
-}
-
-export default VersionService;
+};

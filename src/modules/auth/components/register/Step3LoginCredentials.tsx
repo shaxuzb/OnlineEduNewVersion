@@ -1,20 +1,23 @@
 import { Formik } from "formik";
-import React, { useRef } from "react";
+import React, { useRef, useState } from "react";
 import { TextInput } from "react-native";
 import Toast from "react-native-toast-message";
 import * as Yup from "yup";
 import Button from "@/src/components/ui/Button";
 import Field from "@/src/components/ui/Field";
-import { getApiMessage, getApiStatus } from "@/src/services/api/apiError";
 import {
   SmsNotVerifiedError,
   useRegister,
 } from "../../context/RegisterContext";
-import AuthForm, { StepButtons } from "../AuthForm";
+import {
+  CredentialsError,
+  getCredentialsError,
+} from "../../utils/registrationErrors";
+import AuthForm, { FormError, StepButtons } from "../AuthForm";
 
 const Step3Schema = Yup.object().shape({
   userName: Yup.string()
-    .min(3, "Login kamida 3 ta belgidan iborat bo'lishi kerak")
+    .min(5, "Login kamida 5 ta belgidan iborat bo'lishi kerak")
     .max(20, "Login 20 ta belgidan oshmasligi kerak")
     .matches(
       /^[a-zA-Z0-9_]+$/,
@@ -32,15 +35,10 @@ const Step3Schema = Yup.object().shape({
     .required("Parolni takrorlash majburiy"),
 });
 
-interface Step3LoginCredentialsProps {
-  onClose: () => void;
-}
-
-const Step3LoginCredentials: React.FC<Step3LoginCredentialsProps> = ({
-  onClose,
-}) => {
+const Step3LoginCredentials: React.FC = () => {
   const { registerData, prevStep, submitRegistration, isLoading } =
     useRegister();
+  const [serverError, setServerError] = useState<CredentialsError>({});
   const passwordRef = useRef<TextInput>(null);
   const confirmRef = useRef<TextInput>(null);
 
@@ -49,7 +47,8 @@ const Step3LoginCredentials: React.FC<Step3LoginCredentialsProps> = ({
     password: string;
     confirmPassword: string;
   }) => {
-    // Sent once; on an error the user reads why and taps again themselves.
+    // Sent once; on an error the user reads why, here, and taps again.
+    setServerError({});
     try {
       await submitRegistration(values);
     } catch (error: unknown) {
@@ -61,25 +60,7 @@ const Step3LoginCredentials: React.FC<Step3LoginCredentialsProps> = ({
         });
         return;
       }
-      const status = getApiStatus(error);
-      if (status === 409) {
-        onClose();
-        Toast.show({
-          type: "error",
-          text1: "Diqqat",
-          text2: "Avval qurilma yoki aloqa nomeridan ro'yhatdan o'tilgan",
-        });
-        return;
-      }
-      Toast.show({
-        type: "error",
-        text1: "Ro‘yxatdan o‘tib bo‘lmadi",
-        text2:
-          getApiMessage(error) ??
-          (status === 400
-            ? "Ma’lumotlarni tekshirib, qaytadan urinib ko‘ring"
-            : "Internet aloqasini tekshirib, qaytadan urinib ko‘ring"),
-      });
+      setServerError(getCredentialsError(error));
     }
   };
 
@@ -109,11 +90,16 @@ const Step3LoginCredentials: React.FC<Step3LoginCredentialsProps> = ({
           <Field
             label="Login"
             icon="user"
-            placeholder="Foydalanuvchi nomi"
+            placeholder="Kamida 5 ta belgi"
             value={values.userName}
-            onChangeText={handleChange("userName")}
+            onChangeText={(value) => {
+              setServerError({});
+              handleChange("userName")(value);
+            }}
             onBlur={handleBlur("userName")}
-            error={touched.userName && errors.userName}
+            error={
+              (touched.userName && errors.userName) || serverError.userName
+            }
             autoCapitalize="none"
             autoCorrect={false}
             autoComplete="username-new"
@@ -127,9 +113,14 @@ const Step3LoginCredentials: React.FC<Step3LoginCredentialsProps> = ({
             password
             placeholder="Kamida 5 ta belgi"
             value={values.password}
-            onChangeText={handleChange("password")}
+            onChangeText={(value) => {
+              setServerError({});
+              handleChange("password")(value);
+            }}
             onBlur={handleBlur("password")}
-            error={touched.password && errors.password}
+            error={
+              (touched.password && errors.password) || serverError.password
+            }
             autoCapitalize="none"
             autoCorrect={false}
             autoComplete="new-password"
@@ -154,6 +145,7 @@ const Step3LoginCredentials: React.FC<Step3LoginCredentialsProps> = ({
               if (!isLoading) handleSubmit();
             }}
           />
+          <FormError message={serverError.form} />
           <StepButtons>
             <Button
               title="Orqaga"

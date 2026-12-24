@@ -1,13 +1,20 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import React, { useCallback, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { StyleSheet, View } from "react-native";
 import Button from "@/src/components/ui/Button";
 import type { RootStackParamList } from "@/src/navigation/rootTypes";
+import { getThemeTestPdfPath } from "@/src/services/quiz/quizService";
 import { s } from "@/src/theme";
 import CountdownPill from "../../components/CountdownPill";
+import { warmUpFormulas } from "../../components/MathAnswer";
 import MathKeyboard from "../../components/MathKeyboard";
 import { QuizErrorState } from "../../components/QuizErrorState";
-import { QuizLoadingState } from "../../components/QuizLoadingState";
 import TestStage from "../../components/sheet/TestStage";
 import { useCertificateAttempt } from "../../hooks/useCertificateAttempt";
 import { useMathAnswerInput } from "../../hooks/useMathAnswerInput";
@@ -21,6 +28,8 @@ type Props = NativeStackScreenProps<
 >;
 
 const TIMED_TEST_DURATION_SECONDS = 2.5 * 60 * 60;
+/** Late enough to leave the opening of the screen and its book alone. */
+const KEYBOARD_PRELOAD_MS = 1500;
 
 export default function CertificateQuizScreen({ navigation, route }: Props) {
   const { mavzu, testMode } = route.params;
@@ -36,16 +45,29 @@ export default function CertificateQuizScreen({ navigation, route }: Props) {
     finish,
     isSubmitting,
   } = useCertificateAttempt(navigation, testId, mavzu);
-  const confirmLeave = useTestSession(navigation);
+  const confirmLeave = useTestSession(navigation, { afterInteractions: true });
   const mathInput = useMathAnswerInput(selectOption);
 
   const [isAnswerSheetOpen, setIsAnswerSheetOpen] = useState(false);
-  // The formula keyboard loads with the first opening and stays ready.
+  // The formula keyboard loads in the background and stays ready.
   const [isKeyboardMounted, setIsKeyboardMounted] = useState(false);
   const answerSheetScrollRef = useRef(0);
   const rememberScroll = useCallback((value: number) => {
     answerSheetScrollRef.current = value;
   }, []);
+
+  const isReady = Boolean(testData);
+  const hasWrittenAnswers = Boolean(
+    testData?.answerKeys.some((key) => key.answerType !== 1),
+  );
+  useEffect(() => {
+    if (!hasWrittenAnswers) return;
+    const timer = setTimeout(() => {
+      setIsKeyboardMounted(true);
+      warmUpFormulas();
+    }, KEYBOARD_PRELOAD_MS);
+    return () => clearTimeout(timer);
+  }, [hasWrittenAnswers]);
 
   const openAnswerSheet = useCallback(() => {
     setIsAnswerSheetOpen(true);
@@ -58,8 +80,8 @@ export default function CertificateQuizScreen({ navigation, route }: Props) {
     [testData],
   );
 
-  if (isLoading) return <QuizLoadingState title={mavzu} />;
-  if (error || !testData) {
+  // The book does not wait for the questions: both load at the same time.
+  if (!isReady && (error || !isLoading)) {
     return <QuizErrorState title={mavzu} onRetry={confirmLeave} />;
   }
 
@@ -67,12 +89,12 @@ export default function CertificateQuizScreen({ navigation, route }: Props) {
     <TestStage
       title={mavzu}
       subtitle={isTimedMode ? undefined : "Vaqtga qo‘ymasdan"}
-      pdfPath={`theme-test/${testId}/pdf`}
+      pdfPath={getThemeTestPdfPath(testId)}
       right={
         isTimedMode ? (
           <CountdownPill
             durationSeconds={TIMED_TEST_DURATION_SECONDS}
-            isRunning={!isSubmitting}
+            isRunning={isReady && !isSubmitting}
             onTimeout={() => finish({ autoSubmit: true })}
           />
         ) : undefined
@@ -82,7 +104,7 @@ export default function CertificateQuizScreen({ navigation, route }: Props) {
           <Button
             title="Belgilash"
             variant="secondary"
-            disabled={isSubmitting}
+            disabled={!isReady || isSubmitting}
             onPress={openAnswerSheet}
             style={styles.mark}
           />
@@ -90,7 +112,7 @@ export default function CertificateQuizScreen({ navigation, route }: Props) {
             title="Testni yakunlash"
             trailingIcon="check"
             loading={isSubmitting}
-            disabled={isSubmitting}
+            disabled={!isReady || isSubmitting}
             onPress={() => finish()}
             style={styles.finish}
           />
@@ -109,11 +131,7 @@ export default function CertificateQuizScreen({ navigation, route }: Props) {
         />
       ) : null}
       {isKeyboardMounted ? (
-        <MathKeyboard
-          ref={mathInput.keyboardRef}
-          onChange={mathInput.change}
-          onClose={mathInput.close}
-        />
+        <MathKeyboard ref={mathInput.keyboardRef} onChange={mathInput.change} />
       ) : null}
     </TestStage>
   );

@@ -1,21 +1,24 @@
 import { $axiosBase } from "@/src/services/api/AxiosService";
 
-const requestResetCode = async (phone: string) => {
-  await $axiosBase.post("account/password-reset/request", { phone });
-};
-
 export const passwordResetService = {
-  request: requestResetCode,
+  request: async (phone: string) => {
+    await $axiosBase.post("account/password-reset/request", { phone });
+  },
 
-  // Compatibility alias for the existing resend screen; both flows are public.
-  requestPublic: requestResetCode,
-
-  confirm: async (payload: {
+  /** Only what the server knows: the repeated password is checked in the form. */
+  confirm: async ({
+    phone,
+    code,
+    newPassword,
+  }: {
     phone: string;
-    newPassword: string;
-    confirmPassword: string;
     code: string;
+    newPassword: string;
   }) => {
-    await $axiosBase.post("account/password-reset/confirm", payload);
+    await $axiosBase.post("account/password-reset/confirm", {
+      phone,
+      code,
+      newPassword,
+    });
   },
 };

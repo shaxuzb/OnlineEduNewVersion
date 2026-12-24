@@ -11,7 +11,6 @@ import { useScreenProtection } from "@/src/hooks/useScreenProtection";
 import { RootStackParamList } from "@/src/navigation/rootTypes";
 import { PremiumCrown } from "@/src/components/results";
 import { QuizErrorState } from "../../components/QuizErrorState";
-import { QuizLoadingState } from "../../components/QuizLoadingState";
 import QuizPdf from "../../components/QuizPdf";
 import {
   getQuizPdfPath,
@@ -67,8 +66,8 @@ export default function QuizScreen({ navigation, route }: Props) {
     }, [setScreenProtectionEnabled]),
   );
 
-  if (isLoading) return <QuizLoadingState title={TITLE} />;
-  if (error || !testData) {
+  // The book does not wait for the test's data: both load at the same time.
+  if (!testData && (error || !isLoading)) {
     return <QuizErrorState title={TITLE} onRetry={handleGoBack} />;
   }
 

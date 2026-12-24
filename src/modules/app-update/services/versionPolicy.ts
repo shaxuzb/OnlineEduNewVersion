@@ -1,39 +1,51 @@
-export interface UpdatePresentationInput {
-  updateAvailable: boolean;
-  forceUpdate: boolean;
-  storeVersion: string;
-  dismissedVersion: string | null;
+export interface UpdateSnooze {
+  version: string;
+  at: number;
 }
 
-export const shouldPresentUpdate = ({
-  updateAvailable,
-  forceUpdate,
-  storeVersion,
-  dismissedVersion,
-}: UpdatePresentationInput): boolean => {
-  if (!updateAvailable) return false;
-  if (forceUpdate) return true;
-  return dismissedVersion !== storeVersion;
+/** "Keyinroq" hides the same version for a day. */
+export const SNOOZE_MS = 24 * 60 * 60 * 1000;
+
+interface UpdatePresentationInput {
+  available: boolean;
+  required: boolean;
+  latestVersion: string;
+}
+
+export const shouldPresentUpdate = (
+  { available, required, latestVersion }: UpdatePresentationInput,
+  snooze: UpdateSnooze | null,
+  now: number,
+): boolean => {
+  if (required) return true;
+  if (!available) return false;
+  if (snooze?.version !== latestVersion) return true;
+  // A clock moved back must not hide the update for longer.
+  return Math.abs(now - snooze.at) >= SNOOZE_MS;
 };
 
-export const validateStoreUrl = (
-  platform: "ios" | "android" | string,
-  value: string,
-): string | null => {
+const STORES = {
+  ios: {
+    host: "apps.apple.com",
+    url: "https://apps.apple.com/us/app/mathme-modern-learning/id6757635495",
+  },
+  android: {
+    host: "play.google.com",
+    url: "https://play.google.com/store/apps/details?id=com.anonymous.onlineedu",
+  },
+};
+
+/**
+ * The store page to open. Any other address is replaced by our own page, so a
+ * mistyped link cannot lead elsewhere or leave a required update stuck.
+ */
+export const resolveStoreUrl = (platform: string, value: string): string => {
+  const store = platform === "ios" ? STORES.ios : STORES.android;
   try {
     const url = new URL(value);
-    if (url.protocol !== "https:") return null;
-
-    if (platform === "ios") {
-      return url.hostname === "apps.apple.com" ? url.toString() : null;
-    }
-
-    if (platform === "android") {
-      return url.hostname === "play.google.com" ? url.toString() : null;
-    }
-
-    return null;
+    const isStore = url.protocol === "https:" && url.hostname === store.host;
+    return isStore ? url.toString() : store.url;
   } catch {
-    return null;
+    return store.url;
   }
 };

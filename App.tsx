@@ -8,10 +8,7 @@ import ThemeStatusBar from "./src/components/system/ThemeStatusBar";
 import { QueryProvider } from "./src/providers/QueryProvider";
 import { ChatRealtimeProvider } from "./src/providers/ChatRealtimeProvider";
 import * as SplashScreen from "expo-splash-screen";
-import {
-  UpdateNotificationSheet,
-  useVersionCheck,
-} from "./src/modules/app-update";
+import { AppUpdateGate } from "./src/modules/app-update";
 import AppToast from "./src/components/feedback/AppToast";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import AppSplash from "./src/components/splash/AppSplash";
@@ -32,11 +29,6 @@ const LaunchSplash = ({ onFinish }: { onFinish: () => void }) => (
 );
 
 export default function App() {
-  const { versionInfo, showUpdateSheet, setShowUpdateSheet, dismissUpdate } =
-    useVersionCheck();
-  const handleUpdateLater = () => {
-    dismissUpdate();
-  };
   const [isLaunching, setIsLaunching] = useState(true);
   const finishLaunch = useCallback(() => setIsLaunching(false), []);
   return (
@@ -59,15 +51,7 @@ export default function App() {
                     <AppNavigation />
                     <AlertHost />
                     <AppToast />
-                    {/* Update Notification Bottom Sheet */}
-                    {versionInfo && (
-                      <UpdateNotificationSheet
-                        visible={showUpdateSheet && !isLaunching}
-                        versionInfo={versionInfo}
-                        onClose={() => setShowUpdateSheet(false)}
-                        onUpdateLater={handleUpdateLater}
-                      />
-                    )}
+                    <AppUpdateGate isReady={!isLaunching} />
                     {isLaunching && <LaunchSplash onFinish={finishLaunch} />}
                   </SafeAreaProvider>
                 </BookmarkProvider>

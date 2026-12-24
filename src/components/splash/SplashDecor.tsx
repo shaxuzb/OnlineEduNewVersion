@@ -16,12 +16,12 @@ const BADGES: Badge[] = [
   { art: "badgeSertifikat", size: 88, x: 96, y: 152 },
 ];
 
-const BADGE_STEP_MS = 80;
+const BADGE_STEP_MS = 35;
 
 /** Subject badges and spheres that pop in around the logo. */
 const SplashDecor = () => (
   <View pointerEvents="none" style={styles.origin}>
-    <Appear style={styles.origin} delay={120}>
+    <Appear style={styles.origin} delay={40}>
       <Ball tone="violet" size={20} style={place(20, 22, -196)} />
       <Ball tone="blue" size={14} style={place(14, -146, -58)} />
       <Ball tone="amber" size={16} style={place(16, 146, 48)} />

@@ -5,7 +5,6 @@ import Button from "@/src/components/ui/Button";
 import type { RootStackParamList } from "@/src/navigation/rootTypes";
 import { s } from "@/src/theme";
 import { QuizErrorState } from "../../components/QuizErrorState";
-import { QuizLoadingState } from "../../components/QuizLoadingState";
 import TestStage from "../../components/sheet/TestStage";
 import SubTestSwitcher from "../../components/SubTestSwitcher";
 import { useMockTestAttempt } from "../../hooks/useMockTestAttempt";
@@ -43,8 +42,9 @@ export default function MockQuizScreen({ navigation, route }: Props) {
     [testData, showTestIndex],
   );
 
-  if (isLoading) return <QuizLoadingState title={mockTestName} />;
-  if (error || !testData) {
+  const isReady = Boolean(testData);
+  // The book does not wait for the questions: both load at the same time.
+  if (!isReady && (error || !isLoading)) {
     return <QuizErrorState title={mockTestName} onRetry={confirmLeave} />;
   }
 
@@ -52,7 +52,11 @@ export default function MockQuizScreen({ navigation, route }: Props) {
     <TestStage
       title={mockTestName}
       pdfPath={`mock-tests/${mockTestId}/pdf`}
-      subtitle={`${showTestIndex}-test, jami ${subTestCount} ta`}
+      subtitle={
+        isReady
+          ? `${showTestIndex}-test, jami ${subTestCount} ta`
+          : `${showTestIndex}-test`
+      }
       footer={
         <>
           {subTestCount > 1 ? (
@@ -66,6 +70,7 @@ export default function MockQuizScreen({ navigation, route }: Props) {
             <Button
               title="Belgilash"
               variant="secondary"
+              disabled={!isReady}
               onPress={() => setIsAnswerSheetOpen(true)}
               style={styles.mark}
             />
@@ -73,7 +78,7 @@ export default function MockQuizScreen({ navigation, route }: Props) {
               title="Testni yakunlash"
               trailingIcon="check"
               loading={isSubmitting}
-              disabled={isSubmitting}
+              disabled={!isReady || isSubmitting}
               onPress={finish}
               style={styles.finish}
             />

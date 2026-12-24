@@ -1,4 +1,4 @@
-import { alertService } from "@/src/components/alert/alertService";
+import { AlertAction, alertService } from "@/src/components/alert/alertService";
 
 /** Asks before the user leaves a running test. */
 export const confirmLeaveTest = (onLeave: () => void) =>
@@ -29,7 +29,7 @@ export const alertNothingAnswered = (isTimeUp = false) =>
 export const confirmFinishTest = (
   totalQuestions: number,
   answeredQuestions: number,
-  onConfirm: () => void,
+  onConfirm: AlertAction,
 ) => {
   const unanswered = Math.max(totalQuestions - answeredQuestions, 0);
   alertService.open({
@@ -44,7 +44,7 @@ export const confirmFinishTest = (
   });
 };
 
-export const alertSubmitFailed = (onRetry: () => void, message?: string) =>
+export const alertSubmitFailed = (onRetry: AlertAction, message?: string) =>
   alertService.open({
     type: "error",
     title: "Natija yuborilmadi",

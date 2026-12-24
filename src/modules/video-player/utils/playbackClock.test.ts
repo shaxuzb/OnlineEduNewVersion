@@ -5,6 +5,7 @@ import {
   formatTime,
   isStaleProgress,
   SEEK_TIMEOUT_MS,
+  widestTime,
 } from "./playbackClock";
 
 describe("playback clock", () => {
@@ -29,6 +30,11 @@ describe("playback clock", () => {
   it("never freezes when the seek event is lost", () => {
     const pending = { target: 120, at: 1000 };
     expect(isStaleProgress(pending, 10, 1000 + SEEK_TIMEOUT_MS)).toBe(false);
+  });
+
+  it("keeps room for the longest time", () => {
+    expect(widestTime(754)).toBe("00:00");
+    expect(widestTime(3725)).toBe("0:00:00");
   });
 
   it("formats times", () => {

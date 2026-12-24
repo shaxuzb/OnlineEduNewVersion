@@ -1,5 +1,6 @@
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import React from "react";
+import { closeKeyboardOnLeave } from "./closeKeyboard";
 import { FREEZE_ON_BLUR } from "./freezeOnBlur";
 import { useSession } from "@/src/hooks/useSession";
 import { adminScreens } from "@/src/modules/admin";
@@ -21,6 +22,7 @@ export const MainStackNavigator = React.memo(function MainStackNavigator() {
 
   return (
     <Stack.Navigator
+      screenListeners={closeKeyboardOnLeave}
       screenOptions={{
         animation: "ios_from_right",
         freezeOnBlur: FREEZE_ON_BLUR,

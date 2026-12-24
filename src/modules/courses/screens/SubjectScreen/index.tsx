@@ -2,7 +2,6 @@ import React, { useCallback, useMemo } from "react";
 import { StyleSheet } from "react-native";
 import { CompositeScreenProps } from "@react-navigation/native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { alertService } from "@/src/components/alert/alertService";
 import EmptyData from "@/src/components/feedback/EmptyData";
 import ErrorData from "@/src/components/feedback/ErrorData";
 import {
@@ -27,6 +26,10 @@ import { isMockTestChapter } from "@/src/services/quiz/mockTestUtils";
 import { getSubjectLook, s } from "@/src/theme";
 import { ChapterTheme, MockTestChapter, SubjectChapter } from "@/src/types";
 import MockTestCard from "../../components/MockTestCard";
+import {
+  CertificateMode,
+  useCertificateStart,
+} from "../../hooks/useCertificateStart";
 import { useThemes } from "../../hooks/useThemes";
 
 type SubjectListItem = ChapterTheme | MockTestChapter;
@@ -52,6 +55,16 @@ export default function SubjectScreen({ navigation, route }: Props) {
   const look = getSubjectLook(subjectCode, subjectName);
   const isCertificate = subjectCode === CERTIFICATE;
   const contentStyle = useSheetContentStyle(0);
+  const openCertificate = useCallback(
+    (theme: ChapterTheme, testMode: CertificateMode) =>
+      navigation.navigate("QuizScreenSertificate", {
+        testId: theme.testId,
+        mavzu: `${theme.ordinalNumber}-MS imtihoni`,
+        testMode,
+      }),
+    [navigation],
+  );
+  const startCertificate = useCertificateStart(openCertificate);
   const { data, isLoading, isError, refetch } = useThemes(subjectId);
 
   const sections = useMemo<SubjectSection[]>(
@@ -72,36 +85,7 @@ export default function SubjectScreen({ navigation, route }: Props) {
       }
 
       if (isCertificate) {
-        if (!chapterTheme.testId) {
-          alertService.open({
-            type: "warning",
-            title: "Test tayyor emas",
-            description:
-              "Test hali yuklanmagan. Tayyor bo‘lgach, siz uni boshlashingiz mumkin.",
-            showCancel: false,
-            okText: "Yopish",
-          });
-          return;
-        }
-
-        const openExam = (testMode: "timed" | "untimed") =>
-          navigation.navigate("QuizScreenSertificate", {
-            testId: chapterTheme.testId,
-            mavzu: `${chapterTheme.ordinalNumber}-MS imtihoni`,
-            testMode,
-          });
-
-        alertService.open({
-          type: "default",
-          art: "clock",
-          title: "Imtihon rejimini tanlang",
-          description: "Testni qanday ishlamoqchisiz?",
-          cancelText: "Bekor qilish",
-          secondaryText: "Vaqtga qo‘ymasdan",
-          okText: "Vaqtga qo‘yib",
-          onSecondary: () => openExam("untimed"),
-          onOk: () => openExam("timed"),
-        });
+        startCertificate(chapterTheme);
         return;
       }
 
@@ -112,7 +96,7 @@ export default function SubjectScreen({ navigation, route }: Props) {
         themeName: chapterTheme.name,
       });
     },
-    [isCertificate, navigation],
+    [isCertificate, navigation, startCertificate],
   );
 
   const handleMockTestPress = useCallback(

@@ -10,23 +10,21 @@ export type MathKeyboardColors = {
   text: string;
   accent: string;
   key: string;
+  /** Text on the accent color: a pressed key. */
+  onAccent: string;
+  isDark: boolean;
 };
 
-/**
- * The app already keeps the page above the system bar. Newer Android web views
- * report the bar to the page as well, and MathLive then adds it once more: the
- * keyboard moved up and covered the field.
- */
-const withoutSafeArea = (source: string) =>
-  source.replace(/env\(safe-area-inset-bottom(?:,\s*0)?\)/g, "0px");
-
-const ENGINE = withoutSafeArea(MATHLIVE_JS);
-const STYLES = withoutSafeArea(MATHLIVE_CSS);
+/** Half a megabyte of styles and fonts: escaped once, not on every theme. */
+let stylesLiteral: string | null = null;
+const getStylesLiteral = () => (stylesLiteral ??= JSON.stringify(MATHLIVE_CSS));
 
 /**
  * The formula field and its keyboard. The engine, styles and fonts are all
  * inside the page: it opens without internet and never changes under us, as
- * the unpinned CDN copy did. The engine starts inside the body, because its
+ * the unpinned CDN copy did. MathLive's own colors are made for a white page, so
+ * every one it can draw is set here: without that, the group around the caret
+ * became a white block in dark mode. The engine starts inside the body, because its
  * keyboard attaches to the body right away.
  */
 export const buildMathKeyboardHtml = (c: MathKeyboardColors) => `<!DOCTYPE html>
@@ -36,11 +34,12 @@ export const buildMathKeyboardHtml = (c: MathKeyboardColors) => `<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <script>
   function post(type, value) {
-    window.ReactNativeWebView.postMessage(JSON.stringify({ type: type, value: value }));
+    window.ReactNativeWebView.postMessage(JSON.stringify({ type: type, value: value, session: window.session }));
   }
   window.onerror = function (message) { post("error", String(message)); };
 </script>
 <style>
+  :root { color-scheme: ${c.isDark ? "dark" : "light"}; }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { height: 100%; overflow: hidden; background: ${c.bg}; }
   body {
@@ -62,25 +61,39 @@ export const buildMathKeyboardHtml = (c: MathKeyboardColors) => `<!DOCTYPE html>
     --keycap-secondary-border: transparent;
     --keycap-secondary-border-bottom: ${c.border};
     --keyboard-border: transparent;
+    --keycap-text-active: ${c.onAccent};
+    --keycap-text-pressed: ${c.onAccent};
+    --keycap-primary-text: ${c.onAccent};
+    --keycap-primary-background-hover: ${c.accent};
+    --variant-panel-background: ${c.key};
   }
   math-field {
     display: block; width: 100%; min-height: 48px; padding: 6px 12px;
     font-size: 20px; color: ${c.text}; background: ${c.field};
     border: 1.5px solid ${c.accent}; border-radius: 14px; outline: none;
     --caret-color: ${c.accent};
-    --selection-background-color: rgba(31, 92, 245, 0.25);
+    --selection-background-color: ${c.accent}40;
+    --contains-highlight-background-color: ${c.accent}24;
+    --placeholder-color: ${c.text};
+    --placeholder-opacity: 0.55;
+    --smart-fence-color: ${c.text};
+    --latex-color: ${c.accent};
+    --composition-background-color: ${c.accent}24;
+    --composition-text-color: ${c.text};
     --selection-color: ${c.text};
   }
+  /* The hidden element that takes the typing must never show its own caret. */
+  math-field::part(keyboard-sink) { color: transparent; caret-color: transparent; background: transparent; }
   math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { display: none; }
 </style>
 </head>
 <body>
-<script>${ENGINE}</script>
+<script>${MATHLIVE_JS}</script>
 <math-field id="field" math-virtual-keyboard-policy="manual"></math-field>
 <script>
   (function () {
     var style = document.createElement("style");
-    style.textContent = ${JSON.stringify(STYLES)};
+    style.textContent = ${getStylesLiteral()};
     document.head.appendChild(style);
     // Fonts are in the styles above and sounds are off: nothing to download.
     var Field = window.MathfieldElement;
@@ -99,7 +112,8 @@ export const buildMathKeyboardHtml = (c: MathKeyboardColors) => `<!DOCTYPE html>
     }
     function keepFocus() { if (isOpen && !field.hasFocus()) field.focus(); }
 
-    window.openField = function (value) {
+    window.openField = function (value, session) {
+      window.session = session;
       // A field that still believes it has the focus ignores focus().
       field.blur();
       field.setValue(value, { silenceNotifications: true });

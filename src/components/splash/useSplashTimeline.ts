@@ -37,7 +37,7 @@ export const useSplashTimeline = (isReady: boolean, onFinish: () => void) => {
     SplashScreen.hide();
     const introTimer = setTimeout(() => {
       setHasStarted(true);
-      intro.value = withSpring(1, { damping: 14, stiffness: 120, mass: 0.9 });
+      intro.value = withSpring(1, { damping: 17, stiffness: 210, mass: 0.8 });
     }, NATIVE_FADE_MS);
     const leaveTimer = setTimeout(
       () => setCanLeave(true),

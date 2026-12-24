@@ -28,6 +28,15 @@ const OUT = join(
   "mathliveAssets.ts",
 );
 
+/**
+ * The app already keeps the page above the system bar. Newer Android web views
+ * report the bar to the page as well, and MathLive then adds it once more: the
+ * keyboard moved up and covered the field. Done here, because on a phone it
+ * takes a noticeable part of a second to search this much text.
+ */
+const withoutSafeArea = (source) =>
+  source.replace(/env\(safe-area-inset-bottom(?:,\s*0)?\)/g, "0px");
+
 async function fetchText(url) {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
@@ -66,8 +75,8 @@ async function main() {
   const contents =
     banner +
     `export const MATHLIVE_VERSION = ${JSON.stringify(VERSION)};\n` +
-    `export const MATHLIVE_JS = ${JSON.stringify(js)};\n` +
-    `export const MATHLIVE_CSS = ${JSON.stringify(css)};\n`;
+    `export const MATHLIVE_JS = ${JSON.stringify(withoutSafeArea(js))};\n` +
+    `export const MATHLIVE_CSS = ${JSON.stringify(withoutSafeArea(css))};\n`;
 
   mkdirSync(dirname(OUT), { recursive: true });
   writeFileSync(OUT, contents);

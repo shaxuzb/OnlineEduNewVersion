@@ -1,7 +1,6 @@
-import axios from "axios";
 import { alertService } from "@/src/components/alert/alertService";
 import { Formik } from "formik";
-import React from "react";
+import React, { useState } from "react";
 import * as Yup from "yup";
 import Button from "@/src/components/ui/Button";
 import Field from "@/src/components/ui/Field";
@@ -12,7 +11,9 @@ import {
   isCompleteUzbekPhone,
   normalizeUzbekPhone,
 } from "../../utils/phone";
-import { shouldTreatResetRequestAsAlreadySent } from "../../utils/resetPasswordRequestPolicy";
+import { getApiMessage } from "@/src/services/api/apiError";
+import { getCodeRequestError } from "../../utils/resetPasswordErrors";
+import { isCodeAlreadySent } from "../../utils/codeRequestPolicy";
 import AuthForm from "../AuthForm";
 
 const Step2Schema = Yup.object().shape({
@@ -24,16 +25,24 @@ const Step2Schema = Yup.object().shape({
 });
 
 const Step1NumberInfo: React.FC = () => {
-  const { resetPasswordData, updateResetPasswordData, nextStep } =
-    useResetPassword();
+  const {
+    resetPasswordData,
+    updateResetPasswordData,
+    codeSentTo,
+    setCodeSentTo,
+    nextStep,
+  } = useResetPassword();
+  const [phoneError, setPhoneError] = useState<string>();
 
   const handleNext = async (values: { phone: string }) => {
     const phone = normalizeUzbekPhone(values.phone);
+    setPhoneError(undefined);
     try {
       updateResetPasswordData({
         phone,
       });
       await passwordResetService.request(phone);
+      setCodeSentTo(phone);
       nextStep();
       alertService.open({
         type: "success",
@@ -42,25 +51,18 @@ const Step1NumberInfo: React.FC = () => {
         showCancel: false,
       });
     } catch (error: unknown) {
-      if (shouldTreatResetRequestAsAlreadySent(error)) {
-        const message = axios.isAxiosError(error)
-          ? error.response?.data?.message
-          : undefined;
+      if (isCodeAlreadySent(error, phone, codeSentTo)) {
         nextStep();
         alertService.open({
           type: "success",
           title: "SMS yuborilgan",
-          description: message || "Tasdiqlash kodi avval yuborilgan",
+          description:
+            getApiMessage(error) ?? "Tasdiqlash kodi avval yuborilgan",
           showCancel: false,
         });
         return;
       }
-
-      alertService.open({
-        type: "error",
-        description: "SMS yuborishda xatolik yuz berdi",
-        showCancel: false,
-      });
+      setPhoneError(getCodeRequestError(error));
     }
   };
 
@@ -93,11 +95,12 @@ const Step1NumberInfo: React.FC = () => {
             keyboardType="phone-pad"
             autoComplete="tel"
             value={values.phone}
-            onChangeText={(value) =>
-              setFieldValue("phone", formatUzbekPhone(value))
-            }
+            onChangeText={(value) => {
+              setPhoneError(undefined);
+              void setFieldValue("phone", formatUzbekPhone(value));
+            }}
             onBlur={handleBlur("phone")}
-            error={touched.phone && errors.phone}
+            error={(touched.phone && errors.phone) || phoneError}
             maxLength={17}
             returnKeyType="done"
             onSubmitEditing={() => handleSubmit()}

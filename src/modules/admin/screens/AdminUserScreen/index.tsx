@@ -97,7 +97,7 @@ export default function AdminUserScreen({ navigation, route }: Props) {
       title: "Qurilmani tiklash",
       description: `${fullName} hisobi eski qurilmadan uziladi va yangi qurilmadan kira oladi.`,
       okText: "Tiklash",
-      onOk: () => resetDevice.mutate(),
+      onOk: { work: () => resetDevice.mutateAsync() },
     });
 
   const confirmActive = () =>
@@ -110,7 +110,7 @@ export default function AdminUserScreen({ navigation, route }: Props) {
         : `${fullName} yana ilovaga kira oladi.`,
       okText: isActive ? "Bloklash" : "Faollashtirish",
       okVariant: isActive ? "danger" : "success",
-      onOk: () => setActive.mutate(!isActive),
+      onOk: { work: () => setActive.mutateAsync(!isActive) },
     });
 
   return (
