@@ -7,6 +7,8 @@ import { usePalette } from "@/src/theme";
 type MathAnswerProps = {
   math: string;
   maxHeight: number;
+  /** A formula on its own line: bigger, with full-size fractions. */
+  display?: boolean;
 };
 
 type Formula = { svg: string; size: { width: number; height: number } };
@@ -41,9 +43,12 @@ export const warmUpFormulas = () => void drawFormula("1");
  * and only shrinks what does not fit. The color is written into the picture:
  * on Android a sign inside a root did not inherit it and stayed black.
  */
-const MathAnswer = ({ math, maxHeight }: MathAnswerProps) => {
+const MathAnswer = ({ math, maxHeight, display = false }: MathAnswerProps) => {
   const { text } = usePalette();
-  const formula = useMemo(() => drawFormula(math), [math]);
+  const formula = useMemo(
+    () => drawFormula(display ? `\\Large\\displaystyle ${math}` : math),
+    [display, math],
+  );
   const xml = useMemo(
     () => formula?.svg.replace(/currentColor/g, text),
     [formula, text],

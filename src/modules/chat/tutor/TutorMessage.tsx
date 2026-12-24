@@ -64,7 +64,7 @@ const TutorMessage = ({ message }: { message: TutorMessageData }) => {
               key={index}
               style={[styles.formula, { backgroundColor: palette.inset }]}
             >
-              <MathAnswer math={block.math} maxHeight={s(90)} />
+              <MathAnswer math={block.math} maxHeight={s(110)} display />
             </View>
           ) : (
             <AppText key={index} size={16} selectable>
