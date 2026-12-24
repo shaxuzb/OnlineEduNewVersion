@@ -7,8 +7,16 @@ import {
   ViewStyle,
 } from "react-native";
 import LinearGradient from "@/src/components/ui/LinearGradient";
-import { ButtonVariant, dropShadow, gloss, s, usePalette } from "@/src/theme";
+import {
+  ButtonVariant,
+  dropShadow,
+  gloss,
+  IllustrationName,
+  s,
+  usePalette,
+} from "@/src/theme";
 import AppText from "./AppText";
+import Art from "./Art";
 import Icon, { IconName } from "./Icon";
 import PressableScale from "./PressableScale";
 
@@ -17,6 +25,8 @@ type ButtonProps = {
   onPress: () => void;
   variant?: ButtonVariant;
   icon?: IconName;
+  /** Picture before the title, in place of an icon. */
+  art?: IllustrationName;
   /** Icon after the title. */
   trailingIcon?: IconName;
   /** `small` for a button inside a header. */
@@ -31,6 +41,7 @@ const Button = ({
   onPress,
   variant = "primary",
   icon,
+  art,
   trailingIcon,
   size = "regular",
   loading = false,
@@ -67,6 +78,7 @@ const Button = ({
           <ActivityIndicator color={colors.text} />
         ) : (
           <View style={styles.row}>
+            {art ? <Art name={art} size={30} /> : null}
             {icon ? (
               <Icon name={icon} color={colors.text} strokeWidth={2.4} />
             ) : null}

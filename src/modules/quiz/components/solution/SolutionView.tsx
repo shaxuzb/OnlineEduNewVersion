@@ -22,7 +22,9 @@ import QuizPdf from "../QuizPdf";
 import AnswerCards from "./AnswerCards";
 import { ImageViewer } from "./ImageViewer";
 import QuestionGridCard from "./QuestionGridCard";
+import SolutionActions from "./SolutionActions";
 import SolutionWork from "./SolutionWork";
+import { questionPlace, questionTitle } from "./tutor/questionPlace";
 import { LocalQuizAnswer } from "./types";
 
 interface SolutionViewProps {
@@ -167,6 +169,18 @@ export default function SolutionView({
     [currentAnswer],
   );
 
+  const tutorQuestion = useMemo(
+    () =>
+      currentAnswerKey && currentAnswer
+        ? {
+            title: questionTitle(currentAnswerKey),
+            place: questionPlace(currentAnswerKey, subTestCount),
+            correctAnswer: currentAnswer.correctAnswer,
+          }
+        : null,
+    [currentAnswer, currentAnswerKey, subTestCount],
+  );
+
   // Both the results and the test itself are required here. Gating only on
   // the results query showed the error state while the test request was
   // still in flight, which is exactly what happens when the statistics
@@ -223,11 +237,10 @@ export default function SolutionView({
             mine={selected ? selected : "Bo‘sh"}
             isCorrect={Boolean(currentAnswer?.isCorrect)}
           />
-          <Button
-            title="Video yechim"
-            variant="secondary"
-            icon="play"
-            onPress={handlePressSolutionVideo}
+          <SolutionActions
+            onPressVideo={handlePressSolutionVideo}
+            question={tutorQuestion}
+            pdfPath={pdfPath}
           />
           <QuestionGridCard
             title={`${showTestIndex}-test`}

@@ -4,9 +4,9 @@ import { ScrollView, StyleSheet } from "react-native";
 import Toast from "react-native-toast-message";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Screen } from "@/src/components/layout";
-import Button from "@/src/components/ui/Button";
 import { useQuizResults, useThemeTest } from "@/src/hooks/useQuiz";
 import { RootStackParamList } from "@/src/navigation/rootTypes";
+import { getThemeTestPdfPath } from "@/src/services/quiz/quizService";
 import { GUTTER, s } from "@/src/theme";
 import HeaderPill from "../../components/HeaderPill";
 import type { CellTone, GridCell } from "@/src/components/results";
@@ -16,7 +16,12 @@ import MathAnswer from "@/src/components/ui/MathAnswer";
 import AnswerCards from "../../components/solution/AnswerCards";
 import { ImageViewer } from "../../components/solution/ImageViewer";
 import QuestionGridCard from "../../components/solution/QuestionGridCard";
+import SolutionActions from "../../components/solution/SolutionActions";
 import SolutionWork from "../../components/solution/SolutionWork";
+import {
+  questionPlace,
+  questionTitle,
+} from "../../components/solution/tutor/questionPlace";
 import { LocalQuizAnswer } from "./types";
 
 type Props = NativeStackScreenProps<
@@ -151,6 +156,17 @@ export default function SolutionScreenSertificate({
     [currentAnswer],
   );
 
+  const tutorQuestion = useMemo(() => {
+    const item = subTestItems.find(({ id }) => id === currentAnswer?.id);
+    if (!item || !currentAnswer) return null;
+    const question = { ...item, partLabel: currentAnswer.partLabel };
+    return {
+      title: questionTitle(question),
+      place: questionPlace(question, SUB_TEST),
+      correctAnswer: currentAnswer.correctAnswer,
+    };
+  }, [currentAnswer, subTestItems]);
+
   if (resultsLoading || testPending) {
     return <QuizLoadingState title={title} />;
   }
@@ -201,11 +217,10 @@ export default function SolutionScreenSertificate({
           }
           isCorrect={Boolean(currentAnswer?.isCorrect)}
         />
-        <Button
-          title="Video yechim"
-          variant="secondary"
-          icon="play"
-          onPress={handlePressSolutionVideo}
+        <SolutionActions
+          onPressVideo={handlePressSolutionVideo}
+          question={tutorQuestion}
+          pdfPath={getThemeTestPdfPath(Number(testId))}
         />
         <QuestionGridCard
           title={`${SUB_TEST}-test`}
