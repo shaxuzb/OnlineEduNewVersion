@@ -13,16 +13,8 @@ import {
   SectionList,
   View,
 } from "react-native";
-import {
-  KeyboardGestureArea,
-  useReanimatedKeyboardAnimation,
-} from "react-native-keyboard-controller";
-import Animated, {
-  FadeIn,
-  FadeOut,
-  useAnimatedStyle,
-} from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { KeyboardGestureArea } from "react-native-keyboard-controller";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import Toast from "react-native-toast-message";
 import ErrorData from "@/src/components/feedback/ErrorData";
 import AppText from "@/src/components/ui/AppText";
@@ -34,6 +26,7 @@ import type { ChatReader } from "@/src/services/chat/chatService";
 import { s, shadow, usePalette } from "@/src/theme";
 import { ChatMessage } from "@/src/types";
 import { useChatScroll } from "../hooks/useChatScroll";
+import { useComposerStyle } from "../hooks/useComposerStyle";
 import { useMarkAsRead } from "../hooks/useMarkAsRead";
 import {
   buildChatSections,
@@ -56,27 +49,13 @@ type ChatRoomProps = {
 /** Messages of one conversation with the composer under them. */
 export default function ChatRoom({ userId, viewer }: ChatRoomProps) {
   const palette = usePalette();
-  const insets = useSafeAreaInsets();
   const ownSender = viewer === "Admin" ? 1 : 0;
   const [message, setMessage] = useState("");
   const [isInteractionReady, setIsInteractionReady] = useState(false);
 
   const canTrackReadRef = useRef(false);
 
-  // The composer follows the keyboard frame by frame (native-driven on both
-  // platforms). The chat area reaches the bottom of the screen, so the
-  // keyboard height can be used as is: no layout measuring, no offsets.
-  const { height: keyboardHeight } = useReanimatedKeyboardAnimation();
-  // Plain numbers only: the worklet runs on the UI thread, where JS helpers
-  // such as `s()` do not exist.
-  const restingPadding = Math.max(insets.bottom, s(12));
-  const keyboardGap = s(8);
-  const composerAnimatedStyle = useAnimatedStyle(() => ({
-    paddingBottom: Math.max(
-      restingPadding,
-      -keyboardHeight.value + keyboardGap,
-    ),
-  }));
+  const composerAnimatedStyle = useComposerStyle();
 
   const handleChangeInput = useCallback((e: string) => {
     setMessage(e);

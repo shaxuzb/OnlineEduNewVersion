@@ -1,5 +1,7 @@
 /** 3D art of the brand. The PNG originals are in app-images/new-3d. */
 export const illustrations = {
+  ai: require("@/src/assets/images/3d/o-ai.webp"),
+  badgeAi: require("@/src/assets/images/3d/b-ai.webp"),
   algebra: require("@/src/assets/images/3d/algebra.webp"),
   badgeAlgebra: require("@/src/assets/images/3d/b-algebra.webp"),
   badgeGeometriya: require("@/src/assets/images/3d/b-geometriya.webp"),

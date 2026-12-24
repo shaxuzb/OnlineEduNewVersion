@@ -12,7 +12,7 @@ import type { RootStackParamList } from "@/src/navigation/rootTypes";
 import { getThemeTestPdfPath } from "@/src/services/quiz/quizService";
 import { s } from "@/src/theme";
 import CountdownPill from "../../components/CountdownPill";
-import { warmUpFormulas } from "../../components/MathAnswer";
+import { warmUpFormulas } from "@/src/components/ui/MathAnswer";
 import MathKeyboard from "../../components/MathKeyboard";
 import { QuizErrorState } from "../../components/QuizErrorState";
 import TestStage from "../../components/sheet/TestStage";

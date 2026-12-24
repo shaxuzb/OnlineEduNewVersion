@@ -11,6 +11,7 @@ interface MessageInputProps {
   sendMessage: () => void;
   /** Links the field to the keyboard gesture area of the chat. */
   nativeID?: string;
+  placeholder?: string;
 }
 
 /** Rounded field with the send button inside it. */
@@ -19,6 +20,7 @@ const MessageInput: FC<MessageInputProps> = ({
   message,
   sendMessage,
   nativeID,
+  placeholder = "Xabar yozing…",
 }) => {
   const palette = usePalette();
   const inputRef = useRef<TextInput>(null);
@@ -46,7 +48,7 @@ const MessageInput: FC<MessageInputProps> = ({
         ref={inputRef}
         nativeID={nativeID}
         style={[styles.input, { color: palette.text }]}
-        placeholder="Xabar yozing…"
+        placeholder={placeholder}
         placeholderTextColor={palette.placeholder}
         value={message}
         onChangeText={handleChangeInput}

@@ -12,7 +12,7 @@ import HeaderPill from "../../components/HeaderPill";
 import type { CellTone, GridCell } from "@/src/components/results";
 import { QuizErrorState } from "../../components/QuizErrorState";
 import { QuizLoadingState } from "../../components/QuizLoadingState";
-import MathAnswer from "../../components/MathAnswer";
+import MathAnswer from "@/src/components/ui/MathAnswer";
 import AnswerCards from "../../components/solution/AnswerCards";
 import { ImageViewer } from "../../components/solution/ImageViewer";
 import QuestionGridCard from "../../components/solution/QuestionGridCard";

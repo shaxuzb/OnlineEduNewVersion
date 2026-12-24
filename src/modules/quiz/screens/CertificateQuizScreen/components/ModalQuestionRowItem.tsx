@@ -2,7 +2,7 @@ import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import AppText from "@/src/components/ui/AppText";
 import { s, usePalette } from "@/src/theme";
-import MathAnswer from "../../../components/MathAnswer";
+import MathAnswer from "@/src/components/ui/MathAnswer";
 import AnswerRow, {
   ANSWER_ROW_GAP,
   ANSWER_ROW_HEIGHT,
