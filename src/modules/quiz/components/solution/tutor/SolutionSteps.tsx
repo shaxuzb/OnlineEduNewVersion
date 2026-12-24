@@ -1,5 +1,10 @@
 import React, { memo, useCallback, useRef, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import {
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import AppText from "@/src/components/ui/AppText";
 import Button from "@/src/components/ui/Button";
 import Icon from "@/src/components/ui/Icon";
@@ -11,6 +16,9 @@ import type {
 import { GUTTER, s, shadow, usePalette } from "@/src/theme";
 import SquaredPaper from "../SquaredPaper";
 
+/** Screen edges, the paper's padding and the step's number. */
+const AROUND_FORMULA = 2 * GUTTER + s(2 * 16 + 30 + 12);
+
 type StepProps = {
   step: SolutionStep;
   number: number;
@@ -20,6 +28,7 @@ type StepProps = {
 
 const Step = memo(function Step({ step, number, isOpen, isEasier }: StepProps) {
   const palette = usePalette();
+  const lineWidth = useWindowDimensions().width - AROUND_FORMULA;
   return (
     <View style={[styles.step, !isOpen && styles.ahead]}>
       <View style={[styles.number, { backgroundColor: palette.primary }]}>
@@ -39,7 +48,7 @@ const Step = memo(function Step({ step, number, isOpen, isEasier }: StepProps) {
                 key={index}
                 math={formula}
                 maxHeight={s(96)}
-                display
+                lineWidth={lineWidth}
               />
             ))}
             {isEasier ? (

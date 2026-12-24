@@ -98,6 +98,28 @@ export const cleanText = (value: unknown): string =>
         .replace(/'/g, "’")
         .trim();
 
+/** "a = b = c" on two lines: a long chain would shrink to fit the screen. */
+export const splitChain = (formula: string): string[] => {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let at = 0; at < formula.length; at++) {
+    if ("{([".includes(formula[at])) depth++;
+    else if ("})]".includes(formula[at])) depth--;
+    else if (
+      formula[at] === "=" &&
+      depth === 0 &&
+      !/[!<>:]/.test(formula[at - 1] ?? "")
+    ) {
+      parts.push(formula.slice(start, at).trim());
+      start = at;
+    }
+  }
+  parts.push(formula.slice(start).trim());
+  if (parts.length < 3 || /\\(?:begin|left)\b/.test(formula)) return [formula];
+  return [`${parts[0]} ${parts[1]}`, ...parts.slice(2)];
+};
+
 type Parsed = SolutionExplanation & { found: boolean; answer: string };
 
 const parse = (json: string): Parsed | null => {
@@ -109,7 +131,8 @@ const parse = (json: string): Parsed | null => {
         text: cleanText(step.text),
         formulas: (Array.isArray(step.formulas) ? step.formulas : [])
           .map((formula) => String(formula).replace(/\$/g, "").trim())
-          .filter(Boolean),
+          .filter(Boolean)
+          .flatMap(splitChain),
         easier: cleanText(step.easier),
       }))
       .filter((step: SolutionStep) => step.title || step.text);

@@ -7,8 +7,12 @@ import { usePalette } from "@/src/theme";
 type MathAnswerProps = {
   math: string;
   maxHeight: number;
-  /** A formula on its own line: bigger, with full-size fractions. */
-  display?: boolean;
+  /**
+   * Room for a formula on its own line: bigger, with full-size fractions. A
+   * number, because a picture shrunk by the layout alone lost its lower half
+   * on Android.
+   */
+  lineWidth?: number;
 };
 
 type Formula = { svg: string; size: { width: number; height: number } };
@@ -43,8 +47,9 @@ export const warmUpFormulas = () => void drawFormula("1");
  * and only shrinks what does not fit. The color is written into the picture:
  * on Android a sign inside a root did not inherit it and stayed black.
  */
-const MathAnswer = ({ math, maxHeight, display = false }: MathAnswerProps) => {
+const MathAnswer = ({ math, maxHeight, lineWidth }: MathAnswerProps) => {
   const { text } = usePalette();
+  const display = lineWidth !== undefined;
   const formula = useMemo(
     () => drawFormula(display ? `\\Large\\displaystyle ${math}` : math),
     [display, math],
@@ -59,6 +64,18 @@ const MathAnswer = ({ math, maxHeight, display = false }: MathAnswerProps) => {
       <AppText size={16} weight="semibold" numberOfLines={1}>
         {math}
       </AppText>
+    );
+  }
+  if (display) {
+    const { width, height } = formula.size;
+    const scale = Math.min(1, lineWidth / width, maxHeight / height);
+    return (
+      <SvgFromXml
+        xml={xml}
+        color={text}
+        width={width * scale}
+        height={height * scale}
+      />
     );
   }
   return (

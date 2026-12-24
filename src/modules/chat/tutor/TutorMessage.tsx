@@ -1,10 +1,10 @@
 import React, { memo, useMemo } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import AppText from "@/src/components/ui/AppText";
 import Art from "@/src/components/ui/Art";
 import GradientSurface from "@/src/components/ui/GradientSurface";
 import MathAnswer from "@/src/components/ui/MathAnswer";
-import { dropShadow, gloss, s, usePalette } from "@/src/theme";
+import { dropShadow, gloss, GUTTER, s, usePalette } from "@/src/theme";
 import { parseTutorText } from "./tutorText";
 import type { TutorMessageData } from "./useTutorChat";
 
@@ -20,6 +20,7 @@ export const TutorAvatar = memo(function TutorAvatar() {
 /** One message: the student's on the right, the tutor's on the left. */
 const TutorMessage = ({ message }: { message: TutorMessageData }) => {
   const palette = usePalette();
+  const lineWidth = useWindowDimensions().width - AROUND_FORMULA;
   const isOwn = message.role === "user";
   const blocks = useMemo(
     () => (isOwn ? [] : parseTutorText(message.text)),
@@ -64,7 +65,11 @@ const TutorMessage = ({ message }: { message: TutorMessageData }) => {
               key={index}
               style={[styles.formula, { backgroundColor: palette.inset }]}
             >
-              <MathAnswer math={block.math} maxHeight={s(110)} display />
+              <MathAnswer
+                math={block.math}
+                maxHeight={s(110)}
+                lineWidth={lineWidth}
+              />
             </View>
           ) : (
             <AppText key={index} size={16} selectable>
@@ -85,6 +90,8 @@ const TutorMessage = ({ message }: { message: TutorMessageData }) => {
   );
 };
 
+/** Screen edges, avatar and the paddings of the bubble and the formula. */
+const AROUND_FORMULA = 2 * GUTTER + s(34 + 8 + 2 * 16 + 2 * 10);
 const SENT_SHAPE = { borderRadius: s(24), borderBottomRightRadius: s(8) };
 
 const styles = StyleSheet.create({

@@ -9,7 +9,12 @@ import {
 
 jest.mock("./tutorConfig", () => ({ geminiApiKey: "test-key" }));
 
-import { cleanText, explainSolution, solutionPrompt } from "./solutionTutor";
+import {
+  cleanText,
+  explainSolution,
+  solutionPrompt,
+  splitChain,
+} from "./solutionTutor";
 
 const reply = (answer: string, extra: object = {}) => ({
   ok: true,
@@ -115,6 +120,16 @@ describe("explainSolution", () => {
       code: "network",
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("splitChain", () => {
+  it.each([
+    ["a = 9", ["a = 9"]],
+    ["9 + 7 = 8 + 8 = 16", ["9 + 7 = 8 + 8", "= 16"]],
+    ["\\sqrt{x=1} = 2", ["\\sqrt{x=1} = 2"]],
+  ])("breaks %s", (formula, lines) => {
+    expect(splitChain(formula)).toEqual(lines);
   });
 });
 
