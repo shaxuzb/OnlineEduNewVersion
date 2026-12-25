@@ -8,11 +8,23 @@ import {
 } from "@jest/globals";
 import React from "react";
 import { act, create, ReactTestRenderer } from "react-test-renderer";
+import { expressionLesson } from "@/src/services/ai/lesson/expression";
 
-const mockExplain = jest.fn<(...args: unknown[]) => Promise<unknown>>();
+const mockCreate = jest.fn<(...args: unknown[]) => Promise<unknown>>();
 const mockRead = jest.fn<(path: string) => Promise<string>>();
-jest.mock("@/src/services/ai/solutionTutor", () => {
-  class SolutionError extends Error {
+const mockPrepare =
+  jest.fn<
+    (
+      batches: string[][],
+      onReady: (files: Record<string, string>) => void,
+    ) => Promise<void>
+  >();
+const mockNavigate = jest.fn();
+jest.mock("@react-navigation/native", () => ({
+  useNavigation: () => ({ navigate: mockNavigate }),
+}));
+jest.mock("@/src/services/ai/lesson/lessonTutor", () => {
+  class LessonError extends Error {
     code: string;
     constructor(code: string) {
       super(code);
@@ -20,10 +32,14 @@ jest.mock("@/src/services/ai/solutionTutor", () => {
     }
   }
   return {
-    SolutionError,
-    explainSolution: (...args: unknown[]) => mockExplain(...args),
+    LessonError,
+    createLesson: (...args: unknown[]) => mockCreate(...args),
   };
 });
+jest.mock("@/src/services/ai/voice/speechFiles", () => ({
+  prepareSpeech: (...args: Parameters<typeof mockPrepare>) =>
+    mockPrepare(...args),
+}));
 jest.mock("@/src/services/media/protectedPdfBase64", () => {
   class BookError extends Error {
     code: string;
@@ -40,6 +56,8 @@ jest.mock("@/src/context/ThemeContext", () => ({
 jest.mock("@/src/utils/devicePerformance", () => ({
   liteShadow: (value: string) => value,
 }));
+jest.mock("react-native-reanimated", () => ({ useReducedMotion: () => true }));
+jest.mock("react-native-video", () => "Video");
 jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
@@ -52,28 +70,38 @@ jest.mock("@/src/components/ui/Icon", () => () => null);
 jest.mock("@/src/components/ui/MathAnswer", () => "MathAnswer");
 jest.mock("../SquaredPaper", () => () => null);
 
-import { SolutionError } from "@/src/services/ai/solutionTutor";
+import { LessonError } from "@/src/services/ai/lesson/lessonTutor";
 import { BookError } from "@/src/services/media/protectedPdfBase64";
 import SolutionTutor from "./SolutionTutor";
 
-const step = (title: string) => ({
-  title,
-  text: `${title} izohi`,
-  formulas: ["1+1=2"],
-  easier: `${title} osonroq`,
-});
-const question = { title: "3-savol", place: "3-savol", correctAnswer: "C" };
+const question = {
+  title: "3-savol",
+  place: "3-savol",
+  correctAnswer: "B",
+  mine: "A",
+  isCorrect: false,
+};
 
 let tree: ReactTestRenderer;
-const press = async (title: string) => {
-  const [button] = tree.root.findAll((node) => node.props.title === title);
+const pressBy = async (prop: string, value: string) => {
+  const [button] = tree.root.findAll(
+    (node) => node.props[prop] === value && node.props.onPress,
+  );
   await act(async () => button.props.onPress());
 };
+const press = (title: string) => pressBy("title", title);
+const tap = (label: string) => pressBy("accessibilityLabel", label);
 const shown = () => JSON.stringify(tree.toJSON());
+/** The words of the bubble are separate pieces of text. */
+const says = (line: string) =>
+  tree.root.findAll((node) => node.props.say === line).length > 0;
+const videos = () => tree.root.findAll((node) => String(node.type) === "Video");
 
 describe("SolutionTutor", () => {
   beforeEach(async () => {
-    mockExplain.mockReset();
+    mockNavigate.mockReset();
+    mockCreate.mockReset();
+    mockPrepare.mockReset().mockResolvedValue(undefined);
     mockRead.mockReset().mockResolvedValue("BOOK");
     await act(async () => {
       tree = create(<SolutionTutor question={question} pdfPath="book/pdf" />);
@@ -81,33 +109,76 @@ describe("SolutionTutor", () => {
   });
   afterEach(() => act(() => tree.unmount()));
 
-  it("opens the solution step by step and keeps it", async () => {
-    mockExplain.mockResolvedValue({
-      question: "Hisoblang",
-      steps: [step("Bo‘lish"), step("Ayirish")],
-    });
+  it("plays the lesson to its end and keeps it", async () => {
+    mockCreate.mockResolvedValue(expressionLesson("32 - 24 : 8 * 3"));
     await press("AI tushuntirsin");
-    expect(shown()).toContain("Bo‘lish izohi");
-    expect(shown()).not.toContain("Ayirish izohi");
+    expect(shown()).toContain("Birinchi qaysi amal?");
+    expect(
+      says(
+        "Siz A) javobni belgilagansiz. Keling, to‘g‘ri yo‘lni o‘zingiz toping.",
+      ),
+    ).toBe(true);
 
-    await press("Tushunmadim");
-    expect(shown()).toContain("Bo‘lish osonroq");
-
+    await tap("Ayirish");
+    expect(shown()).toContain("Bu yurish xato");
+    await press("Yurishni qaytarish");
+    for (const key of ["Bo‘lish", "3", "Ko‘paytirish", "9", "23"]) {
+      await tap(key);
+    }
+    expect(shown()).toContain("4 / 5");
     await press("Tushundim");
-    expect(shown()).toContain("Ayirish izohi");
-    await press("Tushundim, rahmat");
-    expect(shown()).not.toContain("Ayirish izohi");
+    expect(shown()).not.toContain("4 / 5");
 
     await press("AI tushuntirsin");
-    expect(mockExplain).toHaveBeenCalledTimes(1);
+    expect(mockCreate).toHaveBeenCalledTimes(1);
+  });
+
+  it("speaks each line and can be silenced", async () => {
+    mockPrepare.mockImplementation(async (batches, onReady) =>
+      onReady(
+        Object.fromEntries(
+          batches.flat().map((line) => [line, `file:${line}`]),
+        ),
+      ),
+    );
+    mockCreate.mockResolvedValue(expressionLesson("32 - 24 : 8 * 3"));
+    await press("AI tushuntirsin");
+    expect(videos()[0].props.source.uri).toContain("Siz A)");
+    await act(async () => videos()[0].props.onEnd());
+    expect(videos()).toHaveLength(0);
+
+    await tap("Bo‘lish");
+    expect(videos()[0].props.source.uri).toContain("24 : 8 nechta");
+    await tap("Ustoz ovozini o‘chirish");
+    expect(videos()).toHaveLength(0);
+    await tap("3");
+    expect(videos()).toHaveLength(0);
+    await tap("Ustoz ovozini yoqish");
+    expect(videos()[0].props.source.uri).toContain("Barakalla");
+  });
+
+  it("goes on in writing when there is no voice", async () => {
+    mockPrepare.mockRejectedValue(new Error("limit"));
+    mockCreate.mockResolvedValue(expressionLesson("32 - 24 : 8 * 3"));
+    await press("AI tushuntirsin");
+    expect(shown()).toContain("Ovozsiz");
+    await tap("Bo‘lish");
+    expect(shown()).toContain("24 : 8 = ?");
+  });
+
+  it("opens the chat with the tutor", async () => {
+    mockCreate.mockResolvedValue(expressionLesson("32 - 24 : 8 * 3"));
+    await press("AI tushuntirsin");
+    await tap("Ustozga savol yozish");
+    expect(mockNavigate).toHaveBeenCalledWith("Chat");
   });
 
   it("says that there is no trusted solution and tries again", async () => {
-    mockExplain.mockRejectedValue(new SolutionError("unsure"));
+    mockCreate.mockRejectedValue(new LessonError("unsure"));
     await press("AI tushuntirsin");
     expect(shown()).toContain("Ishonchli yechim chiqmadi");
     await press("Qayta urinish");
-    expect(mockExplain).toHaveBeenCalledTimes(2);
+    expect(mockCreate).toHaveBeenCalledTimes(2);
     expect(mockRead).toHaveBeenCalledTimes(1);
   });
 
@@ -115,6 +186,6 @@ describe("SolutionTutor", () => {
     mockRead.mockRejectedValue(new BookError("noBook"));
     await press("AI tushuntirsin");
     expect(shown()).toContain("Test kitobi yuklanmagan");
-    expect(mockExplain).not.toHaveBeenCalled();
+    expect(mockCreate).not.toHaveBeenCalled();
   });
 });

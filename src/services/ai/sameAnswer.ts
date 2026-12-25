@@ -4,6 +4,7 @@
  */
 
 const CHOICE = /^[A-F]$/;
+const ANGLE_FUNCTIONS = /^(?:sin|cos|tan|tg)$/;
 const FUNCTIONS: Record<string, (value: number) => number> = {
   sin: Math.sin,
   cos: Math.cos,
@@ -26,7 +27,7 @@ const tidy = (answer: string) =>
     .replace(/√\s*(\d+|\([^()]*\))/g, "\\sqrt{$1}")
     .replace(/²/g, "^2")
     .replace(/³/g, "^3")
-    .replace(/\^\s*(?:\\circ|\{\\circ\})|°/g, "")
+    .replace(/\^\s*(?:\\circ|\{\s*\\circ\s*\})/g, "°")
     .trim()
     .replace(/\.$/, "");
 
@@ -42,6 +43,8 @@ const TOKEN = /\\[a-zA-Z]+|\d+(?:[.,]\d+)?|\S/g;
 export const toNumber = (answer: string): number | null => {
   const tokens = valueOf(answer).match(TOKEN) ?? [];
   let at = 0;
+  let degrees = 0;
+  let isRadian = false;
   const fail = (): never => {
     throw new Error("Not a number");
   };
@@ -91,11 +94,24 @@ export const toNumber = (answer: string): number | null => {
         : Math.pow(value, 1 / root);
     }
     const compute = FUNCTIONS[token.slice(1)];
-    return token.startsWith("\\") && compute ? compute(power()) : fail();
+    if (!token.startsWith("\\") || !compute) return fail();
+    if (!ANGLE_FUNCTIONS.test(token.slice(1))) return compute(power());
+    const before = degrees;
+    const angle = power();
+    if (degrees === before) {
+      isRadian = true;
+      return compute(angle);
+    }
+    degrees = before;
+    return compute((angle * Math.PI) / 180);
   };
 
   const power = (): number => {
     const base = atom();
+    if (tokens[at] === "°") {
+      at++;
+      degrees++;
+    }
     if (tokens[at] !== "^") return base;
     at++;
     if (tokens[at] === "-") {
@@ -144,6 +160,8 @@ export const toNumber = (answer: string): number | null => {
 
   try {
     const value = sum();
+    // "sin 2 · 30°": it is not clear how far the angle goes.
+    if (isRadian && degrees) return null;
     return at === tokens.length && Number.isFinite(value) ? value : null;
   } catch {
     return null;
@@ -160,8 +178,9 @@ export const isSameAnswer = (answer: string, key: string): boolean => {
         .toUpperCase() === choice
     );
   }
-  const mine = valueOf(answer).replace(/\s+/g, "");
-  const right = valueOf(key).replace(/\s+/g, "");
+  // The degree sign is often left out of one of them.
+  const mine = valueOf(answer).replace(/[\s°]+/g, "");
+  const right = valueOf(key).replace(/[\s°]+/g, "");
   if (!mine || !right) return false;
   if (mine === right) return true;
 

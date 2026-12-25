@@ -44,11 +44,18 @@ describe("toNumber", () => {
     ["2\\frac{\\pi}{4}", Math.PI / 2],
     ["-3^2", -9],
     ["\\sin\\frac{\\pi}{2}", 1],
+    ["\\sin 30^\\circ", 0.5],
+    ["\\sin(180^{\\circ} - 30°)", 0.5],
+    ["\\sin 150° + \\cos 60°", 1],
+    ["180° - 50°", 130],
   ])("reads %s", (math, value) => {
     expect(toNumber(math)).toBeCloseTo(value, 10);
   });
 
-  it.each(["x", "(2;3)", "1/0", "\\frac{1}", ""])("gives up on %s", (math) => {
-    expect(toNumber(math)).toBeNull();
-  });
+  it.each(["x", "(2;3)", "1/0", "\\frac{1}", "", "\\sin 2 \\cdot 30°"])(
+    "gives up on %s",
+    (math) => {
+      expect(toNumber(math)).toBeNull();
+    },
+  );
 });

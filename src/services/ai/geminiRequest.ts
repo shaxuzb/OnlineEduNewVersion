@@ -11,11 +11,12 @@ export class TutorError extends Error {
 
 const BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models";
 
-type GeminiResponse = {
-  candidates?: {
-    content?: { parts?: { text?: string; thought?: boolean }[] };
-  }[];
+type Part = {
+  text?: string;
+  thought?: boolean;
+  inlineData?: { data?: string };
 };
+type GeminiResponse = { candidates?: { content?: { parts?: Part[] } }[] };
 
 const errorCode = (status: number): TutorErrorCode => {
   if (status === 429) return "limit";
@@ -23,12 +24,11 @@ const errorCode = (status: number): TutorErrorCode => {
   return "busy";
 };
 
-/** One request to one model; the answer comes without the model's thoughts. */
-export const requestGemini = async (
+const request = async (
   model: string,
   body: object,
   timeoutMs: number,
-): Promise<string> => {
+): Promise<Part[]> => {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -42,16 +42,8 @@ export const requestGemini = async (
       body: JSON.stringify(body),
     });
     if (!response.ok) throw new TutorError(errorCode(response.status));
-
-    const answer = ((await response.json()) as GeminiResponse).candidates?.[0]
-      ?.content?.parts;
-    const text = (answer ?? [])
-      .filter((part) => !part.thought)
-      .map((part) => part.text ?? "")
-      .join("")
-      .trim();
-    if (!text) throw new TutorError("blocked");
-    return text;
+    const { candidates } = (await response.json()) as GeminiResponse;
+    return candidates?.[0]?.content?.parts ?? [];
   } catch (error) {
     if (error instanceof TutorError) throw error;
     // Too slow counts as busy, so the next attempt gets its turn.
@@ -59,4 +51,31 @@ export const requestGemini = async (
   } finally {
     clearTimeout(timer);
   }
+};
+
+/** One request to one model; the answer comes without the model's thoughts. */
+export const requestGemini = async (
+  model: string,
+  body: object,
+  timeoutMs: number,
+): Promise<string> => {
+  const text = (await request(model, body, timeoutMs))
+    .filter((part) => !part.thought)
+    .map((part) => part.text ?? "")
+    .join("")
+    .trim();
+  if (!text) throw new TutorError("blocked");
+  return text;
+};
+
+/** Speech as base64: 24 kHz, 16-bit, one channel. */
+export const requestSpeech = async (
+  model: string,
+  body: object,
+  timeoutMs: number,
+): Promise<string> => {
+  const parts = await request(model, body, timeoutMs);
+  const sound = parts.find((part) => part.inlineData?.data)?.inlineData?.data;
+  if (!sound) throw new TutorError("blocked");
+  return sound;
 };

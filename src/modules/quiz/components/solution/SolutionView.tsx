@@ -176,6 +176,8 @@ export default function SolutionView({
             title: questionTitle(currentAnswerKey),
             place: questionPlace(currentAnswerKey, subTestCount),
             correctAnswer: currentAnswer.correctAnswer,
+            mine: currentAnswer.selectedOption,
+            isCorrect: Boolean(currentAnswer.isCorrect),
           }
         : null,
     [currentAnswer, currentAnswerKey, subTestCount],

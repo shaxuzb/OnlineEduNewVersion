@@ -1,7 +1,9 @@
+import { useNavigation } from "@react-navigation/native";
 import React, { memo, useCallback, useState } from "react";
 import { StyleSheet } from "react-native";
 import Button from "@/src/components/ui/Button";
-import TutorSheet from "./TutorSheet";
+import LessonModal from "./lesson/LessonModal";
+import { lessonIntro } from "./lesson/lessonIntro";
 import { useSolutionTutor } from "./useSolutionTutor";
 
 export type SolutionTutorProps = {
@@ -9,20 +11,24 @@ export type SolutionTutorProps = {
     title: string;
     place: string;
     correctAnswer: string;
+    /** The student's own answer. */
+    mine: string | null;
+    isCorrect: boolean;
   } | null;
   pdfPath: string;
 };
 
-/** The button that has the open question explained, with its sheet. */
+/** The button that turns the open question into a lesson. */
 const SolutionTutor = ({ question, pdfPath }: SolutionTutorProps) => {
-  const { states, explain } = useSolutionTutor(pdfPath);
+  const navigation = useNavigation();
+  const { states, load } = useSolutionTutor(pdfPath);
   const [isOpen, setIsOpen] = useState(false);
   const state = question ? states[question.place] : undefined;
   const status = state?.status;
 
   const ask = useCallback(() => {
-    if (question) void explain(question);
-  }, [explain, question]);
+    if (question) void load(question);
+  }, [load, question]);
 
   const open = useCallback(() => {
     setIsOpen(true);
@@ -30,6 +36,10 @@ const SolutionTutor = ({ question, pdfPath }: SolutionTutorProps) => {
   }, [ask, status]);
 
   const close = useCallback(() => setIsOpen(false), []);
+  const openChat = useCallback(() => {
+    setIsOpen(false);
+    navigation.navigate("Chat" as never);
+  }, [navigation]);
 
   return (
     <>
@@ -40,11 +50,13 @@ const SolutionTutor = ({ question, pdfPath }: SolutionTutorProps) => {
         style={styles.button}
       />
       {isOpen && question && state ? (
-        <TutorSheet
+        <LessonModal
           title={question.title}
+          intro={lessonIntro(question.mine, question.isCorrect)}
           state={state}
           onRetry={ask}
           onClose={close}
+          onOpenChat={openChat}
         />
       ) : null}
     </>

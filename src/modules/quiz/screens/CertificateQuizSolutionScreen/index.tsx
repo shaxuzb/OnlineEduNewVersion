@@ -164,6 +164,8 @@ export default function SolutionScreenSertificate({
       title: questionTitle(question),
       place: questionPlace(question, SUB_TEST),
       correctAnswer: currentAnswer.correctAnswer,
+      mine: currentAnswer.selectedOption,
+      isCorrect: Boolean(currentAnswer.isCorrect),
     };
   }, [currentAnswer, subTestItems]);
 

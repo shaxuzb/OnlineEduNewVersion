@@ -9,7 +9,7 @@ type Question = {
 const partOf = (label: string | null) =>
   label?.match(/[a-z]/i)?.[0].toLowerCase() ?? null;
 
-/** Short name for the header of the tutor's sheet. */
+/** Short name for the tutor's notices. */
 export const questionTitle = ({ partLabel, questionNumber }: Question) => {
   const part = partOf(partLabel);
   return `${questionNumber}-savol${part ? `, ${part}) qismi` : ""}`;
