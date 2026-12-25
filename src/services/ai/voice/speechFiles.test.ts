@@ -78,6 +78,16 @@ describe("prepareSpeech", () => {
     expect(mockSpeech).toHaveBeenCalledTimes(3);
   });
 
+  it("does not ask again when the lesson is opened twice", async () => {
+    mockSpeech.mockResolvedValue("sound");
+    await Promise.all([
+      prepareSpeech([["salom"]], onReady),
+      prepareSpeech([["salom"]], onReady),
+    ]);
+    expect(ready).toEqual(["salom", "salom"]);
+    expect(mockSpeech).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps the lines it has when the others cannot be read", async () => {
     mockSpeech.mockImplementation(async (_, body) => {
       if (isAbout(body, "davom")) throw new TutorError("network");

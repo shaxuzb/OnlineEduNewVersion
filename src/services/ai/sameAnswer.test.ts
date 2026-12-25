@@ -52,10 +52,15 @@ describe("toNumber", () => {
     expect(toNumber(math)).toBeCloseTo(value, 10);
   });
 
-  it.each(["x", "(2;3)", "1/0", "\\frac{1}", "", "\\sin 2 \\cdot 30°"])(
-    "gives up on %s",
-    (math) => {
-      expect(toNumber(math)).toBeNull();
-    },
-  );
+  it.each([
+    "x",
+    "(2;3)",
+    "1/0",
+    "\\frac{1}",
+    "",
+    "\\sin 2 \\cdot 30°",
+    "x <= 5",
+  ])("gives up on %s", (math) => {
+    expect(toNumber(math)).toBeNull();
+  });
 });

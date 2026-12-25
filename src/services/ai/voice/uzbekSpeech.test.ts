@@ -22,6 +22,11 @@ describe("spokenText", () => {
     ["3x bu 3 · x", "uch iks bu uch karra iks"],
     ["Siz B) javobni", "Siz be javobni"],
     ["√34 va x₁²", "ildiz ostida o‘ttiz to‘rt va iks bir kvadrat"],
+    [
+      "8¹² va 2⁻⁴",
+      "sakkiz ning o‘n ikkinchi darajasi va ikki ning minus to‘rtinchi darajasi",
+    ],
+    ["3ⁿ", "uch ning en-darajasi"],
     ["ABC da u 90° li", "a be se da u to‘qson gradus li"],
     ["Avval bo‘lish, keyin qo‘shish.", "Avval bo‘lish, keyin qo‘shish."],
   ])("reads %s", (text, spoken) => expect(spokenText(text)).toBe(spoken));

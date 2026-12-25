@@ -1,3 +1,7 @@
+export const SUPERSCRIPTS = "⁰¹²³⁴⁵⁶⁷⁸⁹⁻ⁿ";
+const superscript = (power: string) =>
+  [...power].map((sign) => SUPERSCRIPTS["0123456789-n".indexOf(sign)]).join("");
+
 /** Plain Uzbek text: right apostrophes, no LaTeX left by accident. */
 export const cleanText = (value: unknown): string =>
   typeof value !== "string"
@@ -7,8 +11,9 @@ export const cleanText = (value: unknown): string =>
         .replace(/\\sqrt\{([^{}]*)\}/g, "√$1")
         .replace(/\\pi\b/g, "π")
         .replace(/\\(?:cdot|times)\b/g, "·")
-        .replace(/\^\{?2\}?(?!\d)/g, "²")
-        .replace(/\^\{?3\}?(?!\d)/g, "³")
+        .replace(/\^(?:\{(-?\d+|n)\}|\((-?\d+|n)\)|(\d+|n\b))/g, (_, a, b, c) =>
+          superscript(a ?? b ?? c),
+        )
         .replace(/([oOgG])['’`ʻ]/g, "$1‘")
         .replace(/[$`]|\*\*/g, "")
         .replace(/'/g, "’")

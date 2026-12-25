@@ -1,3 +1,5 @@
+import { SUPERSCRIPTS } from "../lesson/tutorText";
+
 /**
  * Text of the lesson the way it is read aloud. The voice model reads digits
  * and signs in its own way, so they are written out in Uzbek words here.
@@ -111,8 +113,21 @@ const ordinal = (text: string) => {
   return `${words}${/[aiou]$/.test(words) ? "nchi" : "inchi"}`;
 };
 
+const plainPower = (power: string) =>
+  [...power]
+    .map((sign) =>
+      sign === "⁻" ? "minus " : sign === "ⁿ" ? "n" : SUPERSCRIPTS.indexOf(sign),
+    )
+    .join("");
+
 export const spokenText = (text: string): string => {
   let spoken = text
+    // Squares and cubes have words of their own.
+    .replace(/[⁰¹²³⁴-⁹⁻ⁿ]+/g, (power) =>
+      power === "²" || power === "³"
+        ? power
+        : ` ning ${plainPower(power)}-darajasi `,
+    )
     .replace(/[₀-₉]/g, (digit) => ` ${digit.charCodeAt(0) - 0x2080} `)
     .replace(/[\u00a0\u202f]/g, " ")
     .replace(/(\d+)-(?=[a-z])/gi, (_, value) => `${ordinal(value)} `)

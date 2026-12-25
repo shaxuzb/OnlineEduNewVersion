@@ -210,7 +210,9 @@ const LiveLesson = ({
               size={18}
               weight="bold"
               color="white"
-              numberOfLines={2}
+              numberOfLines={3}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
               style={styles.fill}
             >
               {isReview

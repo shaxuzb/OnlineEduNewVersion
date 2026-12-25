@@ -41,6 +41,8 @@ const TOKEN = /\\[a-zA-Z]+|\d+(?:[.,]\d+)?|\S/g;
 
 /** The number behind an answer, or null when it is not a plain number. */
 export const toNumber = (answer: string): number | null => {
+  // "x <= 5" is a range: its last side alone says nothing.
+  if (/[<>≤≥≠]/.test(answer)) return null;
   const tokens = valueOf(answer).match(TOKEN) ?? [];
   let at = 0;
   let degrees = 0;

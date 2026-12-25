@@ -4,6 +4,7 @@ import {
   type TutorErrorCode,
 } from "../geminiRequest";
 import { isSameAnswer, toNumber } from "../sameAnswer";
+import type { TutorBook } from "../tutorBook";
 import { equationLesson } from "./equation";
 import { expressionLesson } from "./expression";
 import { triangleLesson } from "./triangle";
@@ -31,17 +32,21 @@ export type LessonQuestion = {
   correctAnswer: string;
 };
 
+const LIGHT = "gemini-3.5-flash-lite";
+const STRONG = "gemini-4-hydrogen";
 /**
  * The light model answers in seconds and a second try usually corrects it. The
- * last one is slower and often busy, but has its own quota.
+ * strong one is slower and often busy, but has its own quota. The last two are
+ * for the minutes when the service turns requests away.
  */
-const ATTEMPTS = [
-  "gemini-3.5-flash-lite",
-  "gemini-3.5-flash-lite",
-  "gemini-4-hydrogen",
-];
-const TIMEOUT_MS = 40_000;
-const BUSY_PAUSE_MS = 1_000;
+const ATTEMPTS = [LIGHT, LIGHT, STRONG, LIGHT, STRONG];
+/** After so many wrong solutions another one is not worth the wait. */
+const MAX_SOLUTIONS = 3;
+/** An answer takes 3 to 10 seconds; a longer silence is a stuck request. */
+const TIMEOUT_MS = 25_000;
+/** No new attempt after this: the student is waiting. */
+const PATIENCE_MS = 35_000;
+const BUSY_PAUSE_MS = 1_500;
 
 const text = { type: "STRING" };
 const integer = { type: "INTEGER" };
@@ -83,6 +88,7 @@ const SCHEMA = object({
     expression: text,
     numbers: list(integer),
   }),
+  letter: { type: "STRING", enum: ["A", "B", "C", "D", "E", "F", "none"] },
   answer: text,
 });
 
@@ -103,8 +109,12 @@ Avval misolni o‘zing to‘liq yech va natijani boshqa yo‘l bilan tekshir. Ch
 - win: bir-ikki qisqa gap: avval javobning o‘zi, keyin o‘rganilgan qoida. Masalan: “Topdingiz, 3√2! Bir xil ildizlar oddiy narsalarday qo‘shiladi.”
 - value: javobning qiymati LaTeX bilan, izohsiz.
 - model: misolning o‘zi aynan shu turlardan biri bo‘lsagina: “expression” — natural sonli, qavssiz va kasrsiz amallar tartibi, expression ga yoz (32 - 24 : 8 * 3); “equation” — ax + b = c tenglama, numbers ga [a, b, c]; “triangle” — uchburchakning ikki burchagi berilgan, uchinchisi so‘ralgan, numbers ga ikki burchak. Boshqa har qanday holatda “none”.
-- answer: variantli savolda faqat harf, boshqa savolda javobning o‘zi LaTeX bilan.
+- letter: savolning A, B, C, D… javob variantlari bo‘lsa, natijang turgan variantning harfi. Variantlar bo‘lmasa yoki natijang ularda yo‘q bo‘lsa, “none”.
+- answer: javobning o‘zi LaTeX bilan.
 Gaplar jonli va sodda bo‘lsin, ovoz chiqarib o‘qiladi. question, prompt, reply, hint va win ichida LaTeX ishlatma: √, π, ², ·, : belgilarini yoz.`;
+
+/** Why the tutor starts again: a wrong solution, or nobody answered. */
+export type RetryReason = "wrong" | "busy";
 
 type Raw = Record<string, unknown>;
 const rawList = (value: unknown): Raw[] =>
@@ -116,8 +126,16 @@ const mix = (options: LessonOption[], seed: number) => {
   return [...options.slice(shift), ...options.slice(0, shift)];
 };
 
-const isSameValue = (a: string, b: string) => {
+const isSameValue = (a: string, b: string): boolean => {
   if (a.replace(/\s/g, "") === b.replace(/\s/g, "")) return true;
+  const [left, right] = [equalityParts(a), equalityParts(b)];
+  // "6x - 1 = 5" and "6x + 1 = 5" differ, though both end with 5.
+  if (left.length > 1 && right.length > 1) {
+    return (
+      left.length === right.length &&
+      left.every((part, at) => isSameValue(part, right[at]))
+    );
+  }
   const [first, second] = [toNumber(a), toNumber(b)];
   return first !== null && second !== null && Math.abs(first - second) < 1e-9;
 };
@@ -178,7 +196,12 @@ const withoutTask = (question: string, task: string) =>
     ? question.slice(0, -task.length).trim()
     : question) || question;
 
-type Parsed = { found: boolean; answer: string; lesson: Lesson | null };
+type Parsed = {
+  found: boolean;
+  /** The letter of the option and the answer itself. */
+  answers: string[];
+  lesson: Lesson | null;
+};
 
 /** The lesson worked out in code, when it arrives at the same answer. */
 const builtLesson = (raw: Raw, value: string): BuiltLesson | null => {
@@ -204,11 +227,11 @@ export const parseLesson = (json: string): Parsed | null => {
   } catch {
     return null;
   }
-  const answer = String(raw.answer ?? "");
-  if (raw.found !== true) return { found: false, answer, lesson: null };
+  const answers = [String(raw.letter ?? ""), String(raw.answer ?? "")];
+  if (raw.found !== true) return { found: false, answers, lesson: null };
 
   const built = builtLesson(raw, cleanFormula(raw.value));
-  if (built) return { found: true, answer, lesson: built };
+  if (built) return { found: true, answers, lesson: built };
 
   const rawSteps = rawList(raw.steps);
   const steps = rawSteps.map(parseStep);
@@ -224,7 +247,7 @@ export const parseLesson = (json: string): Parsed | null => {
     steps.length > 0 && steps.every(Boolean) && !lines.flat().some(isFalse);
   return {
     found: true,
-    answer,
+    answers,
     lesson: isSound
       ? {
           board: {
@@ -246,16 +269,16 @@ export const parseLesson = (json: string): Parsed | null => {
  * shown.
  */
 export const createLesson = async (
-  book: string,
+  book: TutorBook,
   { place, correctAnswer }: LessonQuestion,
-  onRetry?: () => void,
+  onRetry?: (reason: RetryReason) => void,
 ): Promise<Lesson> => {
   const body = {
     contents: [
       {
         role: "user",
         parts: [
-          { inlineData: { mimeType: "application/pdf", data: book } },
+          { fileData: { mimeType: "application/pdf", fileUri: book.uri } },
           { text: lessonPrompt(place) },
         ],
       },
@@ -268,15 +291,29 @@ export const createLesson = async (
   };
 
   const failures: LessonErrorCode[] = [];
-  for (const [index, model] of ATTEMPTS.entries()) {
-    if (index > 0) onRetry?.();
+  const isSolved = (code?: LessonErrorCode) =>
+    code === "unsure" || code === "notFound";
+  const startedAt = Date.now();
+  for (const model of ATTEMPTS) {
+    if (failures.length) {
+      if (
+        failures.filter(isSolved).length >= MAX_SOLUTIONS ||
+        Date.now() - startedAt > PATIENCE_MS
+      ) {
+        break;
+      }
+      onRetry?.(isSolved(failures[failures.length - 1]) ? "wrong" : "busy");
+    }
     try {
       const result = parseLesson(await requestGemini(model, body, TIMEOUT_MS));
       if (!result) {
         failures.push("busy");
       } else if (!result.found) {
         failures.push("notFound");
-      } else if (result.lesson && isSameAnswer(result.answer, correctAnswer)) {
+      } else if (
+        result.lesson &&
+        result.answers.some((answer) => isSameAnswer(answer, correctAnswer))
+      ) {
         return result.lesson;
       } else {
         failures.push("unsure");
@@ -286,7 +323,7 @@ export const createLesson = async (
       // Asking again helps neither without the internet nor without a key.
       if (code === "network" || code === "key") throw new LessonError(code);
       failures.push(code);
-      if (code === "busy") {
+      if (code === "busy" || code === "limit") {
         await new Promise((resolve) => setTimeout(resolve, BUSY_PAUSE_MS));
       }
     }

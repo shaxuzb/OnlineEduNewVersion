@@ -28,6 +28,31 @@ const openFolder = async (): Promise<Set<string>> => {
 
 export type SpeechFiles = Record<string, string>;
 
+/** Being read now: a lesson opened again waits for the same recordings. */
+const running = new Map<string, Promise<void>>();
+
+const record = (lines: string[]): Promise<void> => {
+  const key = lines.join("\n");
+  const current = running.get(key);
+  if (current) return current;
+  const recording = speakLines(lines)
+    .then((recordings) =>
+      Promise.all(
+        lines.map((line, index) =>
+          FileSystem.writeAsStringAsync(
+            fileOf(line),
+            recordings[index].base64,
+            { encoding: FileSystem.EncodingType.Base64 },
+          ),
+        ),
+      ),
+    )
+    .then(() => undefined)
+    .finally(() => running.delete(key));
+  running.set(key, recording);
+  return recording;
+};
+
 /**
  * Recordings of the lines, each batch as soon as it is ready. A line that was
  * read once is not asked for again: the voice is the slow and costly part.
@@ -47,16 +72,7 @@ export const prepareSpeech = async (
     batches.map(async (batch) => {
       const missing = batch.filter((line) => !isSaved(line));
       if (!missing.length) return;
-      const recordings = await speakLines(missing);
-      await Promise.all(
-        missing.map((line, index) =>
-          FileSystem.writeAsStringAsync(
-            fileOf(line),
-            recordings[index].base64,
-            { encoding: FileSystem.EncodingType.Base64 },
-          ),
-        ),
-      );
+      await record(missing);
       onReady(filesOf(missing));
     }),
   );

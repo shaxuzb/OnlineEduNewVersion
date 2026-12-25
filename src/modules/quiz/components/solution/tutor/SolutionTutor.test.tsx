@@ -12,6 +12,7 @@ import { expressionLesson } from "@/src/services/ai/lesson/expression";
 
 const mockCreate = jest.fn<(...args: unknown[]) => Promise<unknown>>();
 const mockRead = jest.fn<(path: string) => Promise<string>>();
+const mockForget = jest.fn();
 const mockPrepare =
   jest.fn<
     (
@@ -40,7 +41,7 @@ jest.mock("@/src/services/ai/voice/speechFiles", () => ({
   prepareSpeech: (...args: Parameters<typeof mockPrepare>) =>
     mockPrepare(...args),
 }));
-jest.mock("@/src/services/media/protectedPdfBase64", () => {
+jest.mock("@/src/services/ai/tutorBook", () => {
   class BookError extends Error {
     code: string;
     constructor(code: string) {
@@ -48,7 +49,11 @@ jest.mock("@/src/services/media/protectedPdfBase64", () => {
       this.code = code;
     }
   }
-  return { BookError, readProtectedPdf: (path: string) => mockRead(path) };
+  return {
+    BookError,
+    uploadBook: (path: string) => mockRead(path),
+    forgetBook: (book: unknown) => mockForget(book),
+  };
 });
 jest.mock("@/src/context/ThemeContext", () => ({
   useTheme: () => ({ isDark: false }),
@@ -71,7 +76,7 @@ jest.mock("@/src/components/ui/MathAnswer", () => "MathAnswer");
 jest.mock("../SquaredPaper", () => () => null);
 
 import { LessonError } from "@/src/services/ai/lesson/lessonTutor";
-import { BookError } from "@/src/services/media/protectedPdfBase64";
+import { BookError } from "@/src/services/ai/tutorBook";
 import SolutionTutor from "./SolutionTutor";
 
 const question = {
@@ -81,6 +86,8 @@ const question = {
   mine: "A",
   isCorrect: false,
 };
+
+const BOOK = { name: "files/1", uri: "https://files/1" };
 
 let tree: ReactTestRenderer;
 const pressBy = async (prop: string, value: string) => {
@@ -102,7 +109,8 @@ describe("SolutionTutor", () => {
     mockNavigate.mockReset();
     mockCreate.mockReset();
     mockPrepare.mockReset().mockResolvedValue(undefined);
-    mockRead.mockReset().mockResolvedValue("BOOK");
+    mockForget.mockReset();
+    mockRead.mockReset().mockResolvedValue(BOOK);
     await act(async () => {
       tree = create(<SolutionTutor question={question} pdfPath="book/pdf" />);
     });
@@ -164,6 +172,17 @@ describe("SolutionTutor", () => {
     expect(shown()).toContain("Ovozsiz");
     await tap("Bo‘lish");
     expect(shown()).toContain("24 : 8 = ?");
+  });
+
+  it("gives the book once and takes it back at the end", async () => {
+    mockCreate.mockRejectedValue(new LessonError("busy"));
+    await press("AI tushuntirsin");
+    await press("Qayta urinish");
+    expect(mockRead).toHaveBeenCalledTimes(1);
+    expect(mockCreate).toHaveBeenCalledTimes(2);
+    expect(mockForget).not.toHaveBeenCalled();
+    await act(async () => tree.unmount());
+    expect(mockForget).toHaveBeenCalledWith(BOOK);
   });
 
   it("opens the chat with the tutor", async () => {

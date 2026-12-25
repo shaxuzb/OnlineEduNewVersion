@@ -43,6 +43,7 @@ const reply = (answer: string, extra?: object) => ({
     candidates: [{ content: { parts: [{ text: written(answer, extra) }] } }],
   }),
 });
+const BOOK = { name: "files/1", uri: "https://files/1" };
 const question = { place: "3-savol", correctAnswer: "C" };
 
 describe("createLesson", () => {
@@ -61,7 +62,7 @@ describe("createLesson", () => {
 
   it("opens a lesson that arrives at the key's answer", async () => {
     fetchMock.mockResolvedValue(reply("C"));
-    const lesson = await createLesson("BOOK", question);
+    const lesson = await createLesson(BOOK, question);
     expect(lesson.board).toEqual({
       kind: "formula",
       question: "Hisoblang",
@@ -72,9 +73,18 @@ describe("createLesson", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it("knows the option by its letter or by the answer itself", async () => {
+    fetchMock.mockImplementation(async () => reply("2", { letter: "C" }));
+    await expect(createLesson(BOOK, question)).resolves.toBeTruthy();
+    await expect(
+      createLesson(BOOK, { ...question, correctAnswer: "2" }),
+    ).resolves.toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it("does not tell the tutor what the key says", async () => {
     fetchMock.mockResolvedValue(reply("12345"));
-    await createLesson("BOOK", { ...question, correctAnswer: "12345" });
+    await createLesson(BOOK, { ...question, correctAnswer: "12345" });
     expect(String(fetchMock.mock.calls[0][1].body)).not.toContain("12345");
     expect(lessonPrompt("3-savol")).toContain("3-savolni topib");
   });
@@ -84,13 +94,13 @@ describe("createLesson", () => {
       .mockResolvedValueOnce(reply("A"))
       .mockResolvedValueOnce(reply("C"));
     const onRetry = jest.fn();
-    await createLesson("BOOK", question, onRetry);
-    expect(onRetry).toHaveBeenCalledTimes(1);
+    await createLesson(BOOK, question, onRetry);
+    expect(onRetry.mock.calls).toEqual([["wrong"]]);
   });
 
   it("never opens a lesson with another answer", async () => {
     fetchMock.mockResolvedValue(reply("A"));
-    await expect(createLesson("BOOK", question)).rejects.toMatchObject({
+    await expect(createLesson(BOOK, question)).rejects.toMatchObject({
       code: "unsure",
     });
     expect(fetchMock).toHaveBeenCalledTimes(3);
@@ -98,7 +108,7 @@ describe("createLesson", () => {
 
   it("says that the question is not in the book", async () => {
     fetchMock.mockResolvedValue(reply("", { found: false, steps: [] }));
-    await expect(createLesson("BOOK", question)).rejects.toMatchObject({
+    await expect(createLesson(BOOK, question)).rejects.toMatchObject({
       code: "notFound",
     });
   });
@@ -106,13 +116,32 @@ describe("createLesson", () => {
   it("goes on when a model is busy", async () => {
     fetchMock
       .mockResolvedValueOnce({ ok: false, status: 503 })
+      .mockResolvedValueOnce({ ok: false, status: 503 })
+      .mockResolvedValueOnce({ ok: false, status: 503 })
       .mockResolvedValueOnce(reply("C"));
-    await expect(createLesson("BOOK", question)).resolves.toBeTruthy();
+    const onRetry = jest.fn();
+    const lesson = createLesson(BOOK, question, onRetry);
+    await jest.advanceTimersByTimeAsync(10_000);
+    await expect(lesson).resolves.toBeTruthy();
+    expect(onRetry.mock.calls).toEqual([["busy"], ["busy"], ["busy"]]);
+  });
+
+  it("does not keep the student waiting for a silent service", async () => {
+    fetchMock.mockImplementation(
+      (_, { signal }) =>
+        new Promise((_resolve, reject) =>
+          signal!.addEventListener("abort", () => reject(new Error("abort"))),
+        ),
+    );
+    const lesson = createLesson(BOOK, question).catch(({ code }) => code);
+    await jest.advanceTimersByTimeAsync(60_000);
+    await expect(lesson).resolves.toBe("busy");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("stops at once without the internet", async () => {
     fetchMock.mockRejectedValue(new Error("Network request failed"));
-    await expect(createLesson("BOOK", question)).rejects.toMatchObject({
+    await expect(createLesson(BOOK, question)).rejects.toMatchObject({
       code: "network",
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -135,6 +164,24 @@ describe("parseLesson", () => {
       "2",
       "\\frac{1}{2}",
     ]);
+  });
+
+  it("tells equations with the same right side apart", () => {
+    const lesson = withOptions(
+      option("6x - 1 = \\sqrt{13}", true),
+      option("6x + 1 = \\sqrt{13}", false),
+      option("6x - 1 = 13^{\\frac{1}{2}}", false),
+    );
+    expect(lesson?.steps[0].options).toHaveLength(2);
+  });
+
+  it("tells inequalities with the same right side apart", () => {
+    const lesson = withOptions(
+      option("x - 1 <= 0", true),
+      option("x + 1 <= 0", false),
+      option("x - 1 >= 0", false),
+    );
+    expect(lesson?.steps[0].options).toHaveLength(3);
   });
 
   it.each([

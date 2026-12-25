@@ -9,7 +9,7 @@ export class TutorError extends Error {
   }
 }
 
-const BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models";
+export const API_URL = "https://generativelanguage.googleapis.com";
 
 type Part = {
   text?: string;
@@ -18,7 +18,7 @@ type Part = {
 };
 type GeminiResponse = { candidates?: { content?: { parts?: Part[] } }[] };
 
-const errorCode = (status: number): TutorErrorCode => {
+export const errorCode = (status: number): TutorErrorCode => {
   if (status === 429) return "limit";
   if (status === 401 || status === 403) return "key";
   return "busy";
@@ -32,15 +32,18 @@ const request = async (
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const response = await fetch(`${BASE_URL}/${model}:generateContent`, {
-      method: "POST",
-      signal: controller.signal,
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": geminiApiKey,
+    const response = await fetch(
+      `${API_URL}/v1beta/models/${model}:generateContent`,
+      {
+        method: "POST",
+        signal: controller.signal,
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": geminiApiKey,
+        },
+        body: JSON.stringify(body),
       },
-      body: JSON.stringify(body),
-    });
+    );
     if (!response.ok) throw new TutorError(errorCode(response.status));
     const { candidates } = (await response.json()) as GeminiResponse;
     return candidates?.[0]?.content?.parts ?? [];

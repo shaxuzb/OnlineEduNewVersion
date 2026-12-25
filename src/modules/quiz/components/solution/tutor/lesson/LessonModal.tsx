@@ -8,6 +8,7 @@ import Floating from "@/src/components/ui/Floating";
 import GlassButton from "@/src/components/ui/GlassButton";
 import LinearGradient from "@/src/components/ui/LinearGradient";
 import { GUTTER, s, usePalette } from "@/src/theme";
+import type { RetryReason } from "@/src/services/ai/lesson/lessonTutor";
 import type { LessonLoadState } from "../useSolutionTutor";
 import LiveLesson from "./LiveLesson";
 
@@ -71,6 +72,17 @@ const Notice = ({ title, text, children }: NoticeProps) => (
   </View>
 );
 
+const RETRIES: Record<RetryReason, { title: string; text: string }> = {
+  wrong: {
+    title: "Qayta tekshiryapman…",
+    text: "Birinchi urinishda ishonchli yechim chiqmadi, yana bir bor yechyapman.",
+  },
+  busy: {
+    title: "Yana ozgina…",
+    text: "Hozir savollar juda ko‘p, navbat kutyapman. Bir daqiqadan oshmaydi.",
+  },
+};
+
 type LessonModalProps = {
   title: string;
   intro: string;
@@ -126,16 +138,12 @@ const LessonModal = ({
             />
             {state.status === "loading" ? (
               <Notice
-                title={
-                  state.isRetrying
-                    ? "Qayta tekshiryapman…"
-                    : "Dars tayyorlayapman…"
-                }
-                text={
-                  state.isRetrying
-                    ? "Birinchi urinishda ishonchli yechim chiqmadi, yana bir bor yechyapman."
-                    : `Kitobdan ${title}ni o‘qib, yechimini yurishlarga bo‘lyapman. Odatda 10 soniyagacha.`
-                }
+                {...(state.retry
+                  ? RETRIES[state.retry]
+                  : {
+                      title: "Dars tayyorlayapman…",
+                      text: `Kitobdan ${title}ni o‘qib, yechimini yurishlarga bo‘lyapman. Odatda 10–20 soniya.`,
+                    })}
               />
             ) : (
               <Notice {...ERRORS[state.code]}>
